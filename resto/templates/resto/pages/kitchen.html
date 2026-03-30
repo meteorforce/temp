@@ -12,15 +12,29 @@
 
   <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
-      <h4 class="mb-0 fw-bold"><i class="fas fa-kitchen-set me-2 text-primary"></i>Passe Cuisine — Pilotage en Temps Reel</h4>
-      <small class="text-muted">Suivi temps reel des commandes et de la production — {{ today|date:'d/m/Y' }}</small>
+      <h4 class="mb-0"><i class="fas fa-utensils me-2 text-primary"></i>Passe Cuisine — Pilotage en Temps Reel</h4>
+      <small><i class="fas fa-calendar-day me-1"></i>Suivi temps reel des commandes et de la production — {{ today|date:'d/m/Y' }}</small>
     </div>
-    <div class="d-flex gap-2 align-items-center">
-      <a class="btn btn-resto-outline btn-sm px-3" href="{% url 'resto:commandes_page' %}">
-        <i class="fas fa-receipt me-1"></i>Commandes
-      </a>
-      <button class="btn btn-resto-primary btn-sm px-3" onclick="location.reload()">
-        <i class="fas fa-sync me-1"></i>Actualiser
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <!-- Filters -->
+      <div class="d-flex gap-2 align-items-center">
+        <select class="input-field" style="width: auto; padding: 0.5rem 1rem; font-size: 0.875rem;">
+          <option>Toutes les sources</option>
+          <option>Room Service</option>
+          <option>Repas Planifie</option>
+        </select>
+        <select class="input-field" style="width: auto; padding: 0.5rem 1rem; font-size: 0.875rem;">
+          <option>Tous statuts</option>
+          <option>En attente</option>
+          <option>En cours</option>
+          <option>Terminees</option>
+        </select>
+        <div class="input-group" style="width: 220px;">
+          <input type="text" class="input-field" placeholder="Patient, plat, chambre..." style="border-radius: 0.625rem 0 0 0.625rem;">
+        </div>
+      </div>
+      <button class="btn btn-resto-outline px-3" onclick="location.reload()">
+        <i class="fas fa-sync me-2"></i>Actualiser
       </button>
     </div>
   </div>
@@ -30,25 +44,25 @@
     <div class="col-xl-3 col-md-6">
       <div class="resto-kpi border-left-primary">
         <div class="label">Commandes visibles</div>
-        <div class="value text-primary">{{ count_total }}</div>
+        <div class="value">{{ count_total }}</div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
       <div class="resto-kpi border-left-warning">
         <div class="label">En attente</div>
-        <div class="value" style="color: var(--resto-orange);">{{ count_attente }}</div>
+        <div class="value">{{ count_attente }}</div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
       <div class="resto-kpi border-left-primary">
         <div class="label">En cours</div>
-        <div class="value text-primary">{{ count_encours }}</div>
+        <div class="value">{{ count_encours }}</div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
       <div class="resto-kpi border-left-success">
         <div class="label">Terminees</div>
-        <div class="value" style="color: var(--resto-green);">{{ count_done }}</div>
+        <div class="value">{{ count_done }}</div>
       </div>
     </div>
   </div>
@@ -59,7 +73,8 @@
       <!-- Plats a Produire -->
       <div class="resto-panel mb-4">
         <div class="panel-head">
-          <h6 class="panel-title m-0"><i class="fas fa-fire-burner me-2 text-muted"></i>Plats a Produire Aujourd'hui</h6>
+          <h6 class="panel-title m-0"><i class="fas fa-fire me-2 text-muted"></i>Plats a Produire Aujourd&apos;hui</h6>
+          <button class="btn btn-resto-outline btn-sm px-3" style="font-size: 0.75rem;">Maj auto</button>
         </div>
         <div class="panel-body">
           {% for pp in production_list %}
@@ -67,15 +82,16 @@
             <div>
               <div class="prod-name">{{ pp.plat.nom }}</div>
               <div class="prod-detail">
-                <span style="color: var(--resto-orange);">Restant: {{ pp.remaining }}</span> &nbsp;
+                <span style="color: var(--resto-orange);">Restant: {{ pp.remaining }}</span>
+                <span class="mx-2">|</span>
                 <span style="color: var(--resto-green);">Fait: {{ pp.done }}</span>
               </div>
             </div>
             <div class="prod-count">{{ pp.total }}/{{ pp.total }}</div>
           </div>
           {% empty %}
-          <div class="text-center text-muted py-3" style="font-size:0.8125rem;">
-            <i class="fas fa-check-circle text-success me-1"></i>Aucun plat a produire
+          <div class="text-center py-4" style="font-size: 0.875rem; color: var(--resto-muted);">
+            <i class="fas fa-check-circle text-success me-2"></i>Aucun plat a produire
           </div>
           {% endfor %}
         </div>
@@ -85,18 +101,18 @@
       <div class="resto-panel">
         <div class="panel-head">
           <h6 class="panel-title m-0"><i class="fas fa-carrot me-2 text-muted"></i>Ingredients Necessaires</h6>
-          <span class="text-muted" style="font-size:0.6875rem;">Recettes + adaptations</span>
+          <span class="resto-badge badge-soft-secondary">Recettes + adaptations</span>
         </div>
         <div class="panel-body">
           {% for need in needs_list %}
           <div class="production-item">
             <div>
               <div class="prod-name">{{ need.ingredient.nom }}</div>
-              <div class="prod-detail">Besoin: {{ need.total|floatformat:3 }} {{ need.ingredient.unite }}</div>
+              <div class="prod-detail">Besoin: <strong>{{ need.total|floatformat:3 }} {{ need.ingredient.unite }}</strong></div>
             </div>
-            <div>
+            <div class="text-end">
               {% if need.ingredient.stock_actuel <= 0 %}
-                <span class="stock-badge stock-missing">Rupture</span>
+                <span class="stock-badge stock-missing">Non suivi</span>
               {% elif need.ingredient.stock_actuel < need.total %}
                 <span class="stock-badge stock-low">Stock bas</span>
               {% else %}
@@ -106,7 +122,7 @@
             </div>
           </div>
           {% empty %}
-          <div class="text-center text-muted py-3" style="font-size:0.8125rem;">
+          <div class="text-center py-4" style="font-size: 0.875rem; color: var(--resto-muted);">
             Aucun ingredient calcule
           </div>
           {% endfor %}
@@ -117,7 +133,10 @@
     <!-- Right Panel: Order Tickets -->
     <div class="col-lg-8">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold text-dark mb-0"><i class="fas fa-list-check me-2 text-muted"></i>Commandes a Traiter</h6>
+        <h6 class="fw-bold text-dark mb-0" style="font-size: 1.0625rem;"><i class="fas fa-list-check me-2 text-muted"></i>Commandes a Traiter</h6>
+        <button class="btn btn-resto-outline-primary btn-sm px-3">
+          <i class="fas fa-bolt me-2"></i>Prioriser urgences
+        </button>
       </div>
 
       {% for it in items %}
@@ -133,25 +152,31 @@
               <span class="resto-badge badge-soft-danger"><i class="fas fa-bolt me-1"></i>URGENT</span>
             {% endif %}
           </div>
-          <div class="d-flex gap-1 flex-wrap">
+          <div class="d-flex gap-2 flex-wrap">
             {% if it.statut != 'Servie' %}
             <form method="post" action="{% url 'resto:commande_status_update' it.id %}" class="d-inline">
               {% csrf_token %}
-              {% if it.statut == 'Enregistree' %}
+              <input type="hidden" name="statut" value="Enregistree">
+              <button type="submit" class="status-pill-btn {% if it.statut == 'Enregistree' %}active-attente{% endif %}">En attente</button>
+            </form>
+            <form method="post" action="{% url 'resto:commande_status_update' it.id %}" class="d-inline">
+              {% csrf_token %}
               <input type="hidden" name="statut" value="En_Preparation">
-              <button type="submit" class="status-pill-btn active-encours">En cours</button>
-              {% elif it.statut == 'En_Preparation' %}
+              <button type="submit" class="status-pill-btn {% if it.statut == 'En_Preparation' %}active-encours{% endif %}">En cours</button>
+            </form>
+            <form method="post" action="{% url 'resto:commande_status_update' it.id %}" class="d-inline">
+              {% csrf_token %}
               <input type="hidden" name="statut" value="Servie">
-              <button type="submit" class="status-pill-btn active-done">Done</button>
-              {% endif %}
+              <button type="submit" class="status-pill-btn">Done</button>
             </form>
             {% endif %}
+            <button class="status-pill-btn active-priorite" style="border-color: var(--resto-red);">Priorite</button>
           </div>
         </div>
 
         <div class="ticket-patient">
-          <span class="patient-name">Sejour #{{ it.id_sejour }}</span> · {{ it.service_historique }} ·
-          <span class="text-muted">Cree a {{ it.date_heure_commande|date:'H:i' }} · {{ it.lignes_commande.count }} ligne(s)</span>
+          <span class="patient-name">{{ it.patient_info|default:"Mme/M." }}</span> · Chambre {{ it.chambre|default:"N/A" }} · {{ it.service_historique }}
+          <br><span class="text-muted">Cree a {{ it.date_heure_commande|date:'H:i' }} · {{ it.lignes_commande.count }} ligne(s)</span>
         </div>
 
         <div class="ticket-plats">
@@ -160,23 +185,20 @@
             <div class="d-flex justify-content-between align-items-start">
               <div>
                 <div class="plat-title">{{ lc.plat.nom }}</div>
-                <div class="plat-sub">
-                  {{ lc.plat.categorie }}
-                  {% for pr in lc.plat.plat_regimes.all %}
-                    · <span class="regime-pill regime-default" style="font-size:0.5625rem; padding:0.125rem 0.375rem;">{{ pr.regime.nom }}</span>
-                  {% endfor %}
-                </div>
+                <div class="plat-sub">{{ lc.plat.categorie }}</div>
                 {% if lc.modifications.count > 0 %}
-                <div class="mt-1" style="font-size:0.6875rem; color: var(--resto-green);">
-                  <i class="fas fa-utensil-spoon me-1"></i>{{ lc.modifications.count }} adaptation(s)
-                  {% for mod in lc.modifications.all %}
-                    <br><span class="text-muted">{{ mod.get_action_display }}: {{ mod.ingredient.nom }}</span>
-                  {% endfor %}
+                <div class="adaptation-badge">
+                  <i class="fas fa-sliders"></i>{{ lc.modifications.count }} adaptation(s)
                 </div>
+                {% for mod in lc.modifications.all %}
+                  <div style="font-size: 0.75rem; color: var(--resto-red); margin-top: 0.25rem;">
+                    <strong>Sans:</strong> {{ mod.ingredient.nom }}
+                  </div>
+                {% endfor %}
                 {% endif %}
                 {% if lc.notes_cuisine %}
-                <div class="mt-1" style="font-size:0.6875rem; color: var(--resto-blue);">
-                  <i class="fas fa-sticky-note me-1"></i>Note: {{ lc.notes_cuisine }}
+                <div class="note-badge mt-1">
+                  <i class="fas fa-sticky-note"></i>Note: {{ lc.notes_cuisine }}
                 </div>
                 {% endif %}
               </div>
@@ -185,13 +207,22 @@
           </div>
           {% endfor %}
         </div>
+
+        {% if it.flags or it.notes %}
+        <div class="ticket-flags">
+          <div class="ticket-flag"><i class="fas fa-info-circle"></i>{{ it.type_commande }}</div>
+          {% if it.notes %}
+          <div class="ticket-flag"><i class="fas fa-comment"></i>{{ it.notes|truncatechars:40 }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
       </div>
       {% empty %}
       <div class="resto-panel">
         <div class="empty-state">
-          <i class="fas fa-check-circle text-success" style="opacity: 0.5;"></i>
-          <h5>Aucune commande pour aujourd'hui</h5>
-          <p class="mb-0">Toutes les commandes du jour apparaitront dans cette file.</p>
+          <i class="fas fa-check-circle text-success"></i>
+          <h5>Aucune commande pour aujourd&apos;hui</h5>
+          <p>Toutes les commandes du jour apparaitront dans cette file.</p>
         </div>
       </div>
       {% endfor %}
