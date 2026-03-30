@@ -1,0 +1,378 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block menu %}
+  {% include 'resto_menu.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="content resto-shell">
+  {% include 'resto/includes/theme.html' %}
+  {% include 'resto/includes/messages.html' %}
+
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold"><i class="fas fa-bowl-food me-2 text-primary"></i>Plats & Recettes</h4>
+      <small class="text-muted">Gestion du catalogue, fiches techniques et regimes compatibles</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-resto-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="fas fa-plus me-1"></i>Ajouter un Plat
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12">
+      <div class="resto-panel">
+        <div class="panel-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h6 class="panel-title m-0"><i class="fas fa-list me-2 text-muted"></i>Catalogue des plats</h6>
+          <form method="get" class="d-flex gap-2">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
+              <input class="form-control border-start-0 ps-0" type="text" name="q" value="{{ q }}" placeholder="Rechercher un plat..." style="box-shadow:none;">
+              <button class="btn btn-resto-outline" type="submit">Filtrer</button>
+            </div>
+          </form>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 resto-table">
+            <thead>
+              <tr>
+                <th class="ps-4">Nom du plat</th>
+                <th>Categorie</th>
+                <th>Cout / couvert</th>
+                <th>Prix suppl.</th>
+                <th>Regimes compatibles</th>
+                <th>Etat</th>
+                <th class="text-end pe-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for it in items %}
+              <tr>
+                <td class="ps-4 fw-bold text-dark">
+                  {{ it.nom }}
+                  {% if it.est_vip %}<i class="fas fa-star text-warning ms-1" title="VIP"></i>{% endif %}
+                  {% if it.disponible_en_room_service %}<i class="fas fa-bed text-info ms-1" title="Room Service"></i>{% endif %}
+                </td>
+                <td><span class="resto-badge badge-soft-purple">{{ it.categorie }}</span></td>
+                <td class="font-monospace fw-semibold text-muted">{{ it.prix_couvert_ht|floatformat:4 }}</td>
+                <td class="font-monospace">{% if it.prix_extra_ht > 0 %}<span class="text-danger fw-bold">+{{ it.prix_extra_ht }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                <td>
+                  <div class="d-flex flex-wrap gap-1">
+                  {% for rel in it.plat_regimes.all %}
+                    {% with rn=rel.regime.nom|lower %}
+                    <span class="regime-pill {% if 'standard' in rn %}regime-standard{% elif 'sans sel' in rn %}regime-sans-sel{% elif 'diab' in rn %}regime-diabetique{% elif 'mix' in rn or 'liquid' in rn %}regime-mixe{% else %}regime-default{% endif %}">{{ rel.regime.nom }}</span>
+                    {% endwith %}
+                  {% empty %}
+                    <span class="text-muted fst-italic small">Aucun</span>
+                  {% endfor %}
+                  </div>
+                </td>
+                <td>
+                  {% if it.est_actif %}
+                    <span class="resto-badge badge-soft-success">Actif</span>
+                  {% else %}
+                    <span class="resto-badge badge-soft-danger">Inactif</span>
+                  {% endif %}
+                </td>
+                <td class="text-end pe-4">
+                  <button class="btn btn-sm btn-resto-outline px-2 me-1" data-bs-toggle="modal" data-bs-target="#editModal{{ it.id }}" title="Modifier">
+                    <i class="fas fa-pen-to-square"></i>
+                  </button>
+                  <form id="deleteForm{{ it.id }}" method="post" action="{% url 'resto:plat_delete' it.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-resto-outline px-2 text-danger" type="button" onclick="confirmDelete(event, 'deleteForm{{ it.id }}', 'Supprimer {{ it.nom|escapejs }} ?', 'Ce plat et sa recette seront supprimes.')">
+                      <i class="fas fa-trash-can"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              
+              <!-- Edit Modal -->
+              <div class="modal fade resto-modal" id="editModal{{ it.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                  <div class="modal-content">
+                    <form method="post" action="{% url 'resto:plat_update' it.id %}">
+                      {% csrf_token %}
+                      <div class="modal-header">
+                        <div>
+                          <h5 class="modal-title fw-bold">Modifier le Plat</h5>
+                          <div class="modal-subtitle">Modifiez les informations et la fiche technique de {{ it.nom }}</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body">
+                        <div class="row g-3">
+                          <div class="col-md-7">
+                            <label class="resto-form-label">Nom du plat *</label>
+                            <input class="input-field" type="text" name="nom" value="{{ it.nom }}" required placeholder="ex: Couscous Vegetarien">
+                          </div>
+                          <div class="col-md-5">
+                            <label class="resto-form-label">Categorie *</label>
+                            <select class="input-field" name="categorie" required>
+                              {% for key,val in it.CATEGORIE_CHOICES %}
+                              <option value="{{ key }}" {% if it.categorie == key %}selected{% endif %}>{{ val }}</option>
+                              {% endfor %}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div class="row g-3 mt-1">
+                          <div class="col-md-4">
+                            <label class="resto-form-label">Est VIP ?</label>
+                            <div class="radio-btn-group">
+                              <input type="radio" name="est_vip" value="" id="vipNon{{ it.id }}" {% if not it.est_vip %}checked{% endif %}>
+                              <label for="vipNon{{ it.id }}">Non</label>
+                              <input type="radio" name="est_vip" value="on" id="vipOui{{ it.id }}" {% if it.est_vip %}checked{% endif %}>
+                              <label for="vipOui{{ it.id }}">Oui</label>
+                            </div>
+                          </div>
+                          <div class="col-md-4">
+                            <label class="resto-form-label">Actif ?</label>
+                            <div class="radio-btn-group">
+                              <input type="radio" name="est_actif" value="on" id="actifOui{{ it.id }}" {% if it.est_actif %}checked{% endif %}>
+                              <label for="actifOui{{ it.id }}">Oui</label>
+                              <input type="radio" name="est_actif" value="" id="actifNon{{ it.id }}" {% if not it.est_actif %}checked{% endif %}>
+                              <label for="actifNon{{ it.id }}">Non</label>
+                            </div>
+                          </div>
+                          <div class="col-md-4">
+                            <label class="resto-form-label">Prix supplement HT</label>
+                            <input class="input-field" type="number" step="0.01" name="prix_extra_ht" value="{{ it.prix_extra_ht|stringformat:'f' }}" required>
+                          </div>
+                        </div>
+
+                        <div class="mt-3">
+                          <label class="resto-form-label">Regimes compatibles</label>
+                          <div class="regime-check-group">
+                            {% for rel in form.fields.regime_ids.queryset %}
+                            <div>
+                              <input type="checkbox" name="regime_ids" value="{{ rel.id }}" id="regime{{ it.id }}_{{ rel.id }}"
+                                {% for r in it.plat_regimes.all %}{% if r.regime_id == rel.id %}checked{% endif %}{% endfor %}>
+                              <label class="regime-check-pill" for="regime{{ it.id }}_{{ rel.id }}"><i class="fas fa-check" style="font-size:0.625rem;"></i>{{ rel.nom }}</label>
+                            </div>
+                            {% endfor %}
+                          </div>
+                        </div>
+
+                        <div class="form-check form-switch mt-3">
+                          <input class="form-check-input" type="checkbox" role="switch" name="disponible_en_room_service" id="room{{ it.id }}" {% if it.disponible_en_room_service %}checked{% endif %}>
+                          <label class="form-check-label fw-semibold" for="room{{ it.id }}"><i class="fas fa-bed text-info me-1"></i>Disponible en Room Service</label>
+                        </div>
+
+                        <!-- Fiche Technique -->
+                        <div class="recipe-section mt-3">
+                          <div class="recipe-header">
+                            <h6><i class="fas fa-flask me-2"></i>FICHE TECHNIQUE (LIGNERECETTE)</h6>
+                            <button type="button" class="recipe-add-btn" onclick="addRecipeLine(this.closest('.recipe-section').querySelector('.recipe-lines'))">
+                              <i class="fas fa-plus me-1"></i>Ajouter ligne
+                            </button>
+                          </div>
+                          <div class="recipe-row" style="border-bottom: 1px solid var(--resto-border);">
+                            <div class="recipe-col-label">Ingredient</div>
+                            <div class="recipe-col-label">Qte / couvert</div>
+                            <div class="recipe-col-label">Unite</div>
+                            <div></div>
+                          </div>
+                          <div class="recipe-lines">
+                            {% for lr in it.lignes_recette.all %}
+                            <div class="recipe-row">
+                              <select class="input-field" name="recipe_ingredient_id" onchange="updateRecipeUnite(this)">
+                                <option value="">-- Ingredient --</option>
+                              </select>
+                              <input class="input-field" type="number" step="0.0001" name="recipe_quantite" value="{{ lr.quantite_par_couvert|stringformat:'f' }}" placeholder="0.2000">
+                              <input class="input-field" type="text" name="recipe_unite" value="{{ lr.unite }}" readonly style="background:#f1f5f9;">
+                              <button type="button" class="recipe-row-delete" onclick="this.closest('.recipe-row').remove()"><i class="fas fa-times"></i></button>
+                            </div>
+                            <script>
+                              (function() {
+                                var selects = document.querySelectorAll('#editModal{{ it.id }} select[name="recipe_ingredient_id"]');
+                                var last = selects[selects.length - 1];
+                                if (last) last.dataset.preselect = '{{ lr.ingredient_id }}';
+                              })();
+                            </script>
+                            {% endfor %}
+                          </div>
+                        </div>
+                      </div>
+                      <div class="modal-footer d-flex justify-content-between">
+                        <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-resto-primary px-4"><i class="fas fa-check me-1"></i>Enregistrer le Plat</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+              
+              {% empty %}
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <i class="fas fa-bowl-food"></i>
+                    <h5>Aucun plat trouve</h5>
+                    <p class="mb-0">Ajoutez votre premier plat au catalogue.</p>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade resto-modal" id="createModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <form method="post" action="{% url 'resto:plats_page' %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title fw-bold">Ajouter un Plat</h5>
+            <div class="modal-subtitle">Remplissez les informations du plat et ses regimes compatibles</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label class="resto-form-label">Nom du plat *</label>
+              <input class="input-field" type="text" name="nom" required placeholder="ex: Couscous Vegetarien">
+            </div>
+            <div class="col-md-5">
+              <label class="resto-form-label">Categorie *</label>
+              <select class="input-field" name="categorie" required>
+                <option value="">-- Selectionner --</option>
+                <option value="Entree">Entree</option>
+                <option value="G.Piece">G.Piece</option>
+                <option value="Garniture">Garniture</option>
+                <option value="Dessert">Dessert</option>
+                <option value="Snack">Snack</option>
+                <option value="Boisson">Boisson</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mt-1">
+            <div class="col-md-4">
+              <label class="resto-form-label">Est VIP ?</label>
+              <div class="radio-btn-group">
+                <input type="radio" name="est_vip" value="" id="createVipNon" checked>
+                <label for="createVipNon">Non</label>
+                <input type="radio" name="est_vip" value="on" id="createVipOui">
+                <label for="createVipOui">Oui</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="resto-form-label">Actif ?</label>
+              <div class="radio-btn-group">
+                <input type="radio" name="est_actif" value="on" id="createActifOui" checked>
+                <label for="createActifOui">Oui</label>
+                <input type="radio" name="est_actif" value="" id="createActifNon">
+                <label for="createActifNon">Non</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="resto-form-label">Prix supplement HT</label>
+              <input class="input-field" type="number" step="0.01" name="prix_extra_ht" value="0.00" required>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="resto-form-label">Regimes compatibles</label>
+            <div class="regime-check-group">
+              {% for checkbox in form.regime_ids %}
+              <div>
+                <input type="checkbox" name="regime_ids" value="{{ checkbox.data.value }}" id="create_{{ checkbox.id_for_label }}">
+                <label class="regime-check-pill" for="create_{{ checkbox.id_for_label }}"><i class="fas fa-check" style="font-size:0.625rem;"></i>{{ checkbox.choice_label }}</label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" role="switch" name="disponible_en_room_service" id="createRoomService">
+            <label class="form-check-label fw-semibold" for="createRoomService"><i class="fas fa-bed text-info me-1"></i>Disponible en Room Service</label>
+          </div>
+
+          <!-- Fiche Technique -->
+          <div class="recipe-section mt-3">
+            <div class="recipe-header">
+              <h6><i class="fas fa-flask me-2"></i>FICHE TECHNIQUE (LIGNERECETTE)</h6>
+              <button type="button" class="recipe-add-btn" onclick="addRecipeLine(document.querySelector('#createModal .recipe-lines'))">
+                <i class="fas fa-plus me-1"></i>Ajouter ligne
+              </button>
+            </div>
+            <div class="recipe-row" style="border-bottom: 1px solid var(--resto-border);">
+              <div class="recipe-col-label">Ingredient</div>
+              <div class="recipe-col-label">Qte / couvert</div>
+              <div class="recipe-col-label">Unite</div>
+              <div></div>
+            </div>
+            <div class="recipe-lines">
+              <!-- Dynamic rows added here -->
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer d-flex justify-content-between">
+          <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-resto-primary px-4"><i class="fas fa-check me-1"></i>Enregistrer le Plat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Ingredients data for recipe builder -->
+<div id="ingredientsData" style="display:none;">{{ ingredients_json|safe }}</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var INGREDIENTS = [];
+try { INGREDIENTS = JSON.parse(document.getElementById('ingredientsData').textContent); } catch(e) {}
+
+function addRecipeLine(container) {
+    var row = document.createElement('div');
+    row.className = 'recipe-row';
+    var optionsHtml = '<option value="">-- Ingredient --</option>';
+    INGREDIENTS.forEach(function(ing) {
+        optionsHtml += '<option value="' + ing.id + '" data-unite="' + ing.unite + '">' + ing.nom + '</option>';
+    });
+    row.innerHTML = '<select class="input-field" name="recipe_ingredient_id" onchange="updateRecipeUnite(this)">' + optionsHtml + '</select>' +
+        '<input class="input-field" type="number" step="0.0001" name="recipe_quantite" placeholder="0.2000">' +
+        '<input class="input-field" type="text" name="recipe_unite" readonly style="background:#f1f5f9;" placeholder="KG">' +
+        '<button type="button" class="recipe-row-delete" onclick="this.closest(\'.recipe-row\').remove()"><i class="fas fa-times"></i></button>';
+    container.appendChild(row);
+}
+
+function updateRecipeUnite(selectEl) {
+    var opt = selectEl.options[selectEl.selectedIndex];
+    var uniteInput = selectEl.closest('.recipe-row').querySelector('[name="recipe_unite"]');
+    uniteInput.value = opt.dataset.unite || '';
+}
+
+// Populate ingredient dropdowns in edit modals on page load
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('select[name="recipe_ingredient_id"]').forEach(function(sel) {
+        var preselect = sel.dataset.preselect;
+        if (sel.options.length <= 1) {
+            INGREDIENTS.forEach(function(ing) {
+                var opt = document.createElement('option');
+                opt.value = ing.id;
+                opt.textContent = ing.nom;
+                opt.dataset.unite = ing.unite;
+                if (preselect && String(ing.id) === String(preselect)) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

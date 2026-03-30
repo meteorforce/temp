@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block menu %}
+  {% include 'resto_menu.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="content resto-shell">
+  {% include 'resto/includes/theme.html' %}
+  {% include 'resto/includes/messages.html' %}
+
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold"><i class="fas fa-carrot me-2 text-primary"></i>Ingredients</h4>
+      <small class="text-muted">Gestion du referentiel des ingredients et des stocks</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-resto-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="fas fa-plus me-1"></i>Nouvel ingredient
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12">
+      <div class="resto-panel">
+        <div class="panel-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h6 class="panel-title m-0">Liste des ingredients</h6>
+          <form method="get" class="d-flex gap-2">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
+              <input class="form-control border-start-0 ps-0" type="text" name="q" value="{{ q }}" placeholder="Rechercher un ingredient" style="box-shadow:none;">
+              <button class="btn btn-resto-outline" type="submit">Filtrer</button>
+            </div>
+          </form>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 resto-table">
+            <thead>
+              <tr>
+                <th class="ps-4">Nom</th>
+                <th>Unite</th>
+                <th>Prix HT</th>
+                <th>Stock</th>
+                <th>Etat</th>
+                <th class="text-end pe-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for it in items %}
+              <tr>
+                <td class="ps-4 fw-bold text-dark">{{ it.nom }}</td>
+                <td><span class="resto-badge badge-soft-secondary">{{ it.get_unite_display|default:it.unite }}</span></td>
+                <td class="font-monospace">{{ it.prix_unitaire_ht }}</td>
+                <td class="font-monospace">
+                   {% if it.stock_actuel <= 0 %}
+                      <span class="text-danger fw-bold"><i class="fas fa-exclamation-triangle me-1"></i>rupture</span>
+                   {% elif it.stock_actuel < 10 %}
+                      <span class="text-warning fw-bold">{{ it.stock_actuel }}</span>
+                   {% else %}
+                      <span class="text-success fw-bold">{{ it.stock_actuel }}</span>
+                   {% endif %}
+                </td>
+                <td>
+                  {% if it.est_actif %}
+                    <span class="resto-badge badge-soft-success">Actif</span>
+                  {% else %}
+                    <span class="resto-badge badge-soft-danger">Inactif</span>
+                  {% endif %}
+                </td>
+                <td class="text-end pe-4">
+                  <button class="btn btn-sm btn-resto-outline px-2 me-1" data-bs-toggle="modal" data-bs-target="#editModal{{ it.id }}" title="Modifier">
+                    <i class="fas fa-pen-to-square"></i>
+                  </button>
+                  <form id="deleteForm{{ it.id }}" method="post" action="{% url 'resto:ingredient_delete' it.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-resto-outline px-2 text-danger" type="button" onclick="confirmDelete(event, 'deleteForm{{ it.id }}', 'Supprimer {{ it.nom|escapejs }} ?', 'Cet ingredient sera definitivement supprime.')">
+                      <i class="fas fa-trash-can"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              
+              <!-- Modal Edit -->
+              <div class="modal fade resto-modal" id="editModal{{ it.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content">
+                    <form method="post" action="{% url 'resto:ingredient_update' it.id %}">
+                      {% csrf_token %}
+                      <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Modifier {{ it.nom }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="resto-form-label">Nom de l'ingredient</label>
+                            <input class="input-field" type="text" name="nom" value="{{ it.nom }}" required>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label class="resto-form-label">Unite</label>
+                                <select class="input-field" name="unite" required>
+                                    {% for key,val in it.UNITE_CHOICES %}
+                                    <option value="{{ key }}" {% if it.unite == key %}selected{% endif %}>{{ val }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="resto-form-label">Prix unitaire HT</label>
+                                <input class="input-field" step="0.0001" type="number" name="prix_unitaire_ht" value="{{ it.prix_unitaire_ht|stringformat:'f' }}" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="resto-form-label">Stock actuel</label>
+                            <input class="input-field" step="0.001" type="number" name="stock_actuel" value="{{ it.stock_actuel|stringformat:'f' }}" required>
+                        </div>
+                        <div class="form-check form-switch mt-4 text-start">
+                            <input class="form-check-input" type="checkbox" role="switch" name="est_actif" id="actif{{ it.id }}" {% if it.est_actif %}checked{% endif %}>
+                            <label class="form-check-label ms-2 fw-semibold" for="actif{{ it.id }}">Ingredient actif (disponible)</label>
+                        </div>
+                      </div>
+                      <div class="modal-footer d-flex justify-content-between">
+                        <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-resto-primary px-4">Enregistrer</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+              
+              {% empty %}
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <i class="fas fa-carrot"></i>
+                    <h5>Aucun ingredient trouve</h5>
+                    <p class="mb-0">Ajoutez votre premier ingredient ou modifiez vos filtres.</p>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Create -->
+<div class="modal fade resto-modal" id="createModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" action="{% url 'resto:ingredients_page' %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Nouvel Ingredient</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-start">
+          <div class="mb-3">
+              <label class="resto-form-label">Nom de l'ingredient</label>
+              {{ form.nom }}
+          </div>
+          <div class="row g-3 mb-3">
+              <div class="col-6">
+                  <label class="resto-form-label">Unite</label>
+                  {{ form.unite }}
+              </div>
+              <div class="col-6">
+                  <label class="resto-form-label">Prix unitaire HT</label>
+                  {{ form.prix_unitaire_ht }}
+              </div>
+          </div>
+          <div class="mb-3">
+              <label class="resto-form-label">Stock initial</label>
+              {{ form.stock_actuel }}
+          </div>
+          <div class="form-check form-switch mt-4">
+              <input type="checkbox" name="est_actif" class="form-check-input" role="switch" id="id_est_actif" {% if form.est_actif.value %}checked{% endif %}>
+              <label class="form-check-label ms-2 fw-semibold" for="id_est_actif">Ingredient actif (disponible)</label>
+          </div>
+        </div>
+        <div class="modal-footer d-flex justify-content-between">
+          <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-resto-primary px-4">Creer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+/* Adjust form widget rendering automatically for Django forms in the create modal */
+#createModal input[type="text"], 
+#createModal input[type="number"], 
+#createModal select {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--resto-border);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    background-color: #fff;
+}
+</style>
+{% endblock %}

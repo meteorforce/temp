@@ -1,0 +1,15 @@
+{% if messages %}
+<div id="resto-messages-data" style="display: none;">
+    {% for message in messages %}
+        <span class="django-message" data-type="{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %}">{{ message }}</span>
+    {% endfor %}
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var messageEls = document.querySelectorAll('#resto-messages-data .django-message');
+        messageEls.forEach(function(el) {
+            showRestoToast(el.textContent, el.getAttribute('data-type'));
+        });
+    });
+</script>
+{% endif %}

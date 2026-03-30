@@ -1,0 +1,415 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block menu %}
+  {% include 'resto_menu.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="content resto-shell">
+  {% include 'resto/includes/theme.html' %}
+  {% include 'resto/includes/messages.html' %}
+
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold"><i class="fas fa-layer-group me-2 text-primary"></i>Sequenceur et Planification des Menus</h4>
+      <small class="text-muted">Planifiez les plats proposes par jour, par repas et par position</small>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <span class="resto-badge badge-soft-primary"><i class="fas fa-sync me-1"></i>{{ template.code }}</span>
+      <a href="{% url 'resto:menu_templates_page' %}" class="btn btn-resto-outline btn-sm px-3"><i class="fas fa-arrow-left me-1"></i>Retour</a>
+    </div>
+  </div>
+
+  <!-- Info Bar -->
+  <div class="resto-info-bar">
+    <div class="resto-info-card">
+      <div class="info-label">Template en edition</div>
+      <div class="info-value">{{ template.code }}</div>
+      <div class="info-sub">{{ template.nom|default:'Pas de description' }}</div>
+    </div>
+    <div class="resto-info-card">
+      <div class="info-label">Type de cycle</div>
+      <div class="info-value">{{ template.type_cycle }}</div>
+      <div class="info-sub"><span class="status-dot dot-active"></span>Cycle actif</div>
+    </div>
+    <div class="resto-info-card">
+      <div class="info-label">Nombre de jours configures</div>
+      <div class="info-value" id="joursCount">-</div>
+      <div class="info-sub">Chargement...</div>
+    </div>
+  </div>
+
+  <!-- 3-Panel Sequencer -->
+  <div class="sequencer-container">
+
+    <!-- Panel 1: Day & Meal Navigator -->
+    <div class="day-nav">
+      <div class="day-nav-header"><i class="fas fa-calendar-week me-2"></i>1 · Jour & Repas</div>
+      <div id="dayNavBody">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+
+    <!-- Panel 2: Positions & Plats -->
+    <div class="positions-panel">
+      <div class="positions-header">
+        <div>
+          <div class="positions-title" id="positionsTitle">Selectionnez un repas</div>
+        </div>
+        <button class="btn btn-resto-primary btn-sm px-3" id="addPositionBtn" style="display:none;">
+          <i class="fas fa-plus me-1"></i>Position
+        </button>
+      </div>
+      <div class="positions-body" id="positionsBody">
+        <div class="empty-state">
+          <i class="fas fa-hand-pointer"></i>
+          <h5>Selectionnez un jour et un repas</h5>
+          <p class="mb-0">Cliquez sur un repas dans le panneau de gauche pour voir et editer les positions du menu.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 3: Plat Catalog -->
+    <div class="sequencer-catalog">
+      <div class="catalog-header"><i class="fas fa-utensils me-2"></i>3 · Catalogue Plats</div>
+      <div class="catalog-search">
+        <input type="text" class="input-field" id="catalogSearch" placeholder="Chercher un plat...">
+      </div>
+      <div class="catalog-filters" id="catalogFilters">
+        <span class="cat-pill cat-tous active" data-cat="all">Tous</span>
+        <span class="cat-pill cat-entree" data-cat="Entree">Entree</span>
+        <span class="cat-pill cat-gpiece" data-cat="G.Piece">G.Piece</span>
+        <span class="cat-pill cat-garniture" data-cat="Garniture">Garniture</span>
+        <span class="cat-pill cat-dessert" data-cat="Dessert">Dessert</span>
+        <span class="cat-pill cat-snack" data-cat="Snack">Snack</span>
+        <span class="cat-pill cat-boisson" data-cat="Boisson">Boisson</span>
+      </div>
+      <div class="catalog-list" id="catalogList">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Data for JS -->
+<div id="sequencerData" style="display:none;"
+     data-template-id="{{ template.pk }}"
+     data-tree-url="{% url 'resto:api_template_tree' template.pk %}"
+     data-add-plat-url="{% url 'resto:api_position_add_plat' %}"
+     data-remove-plat-url="{% url 'resto:api_position_remove_plat' %}"
+     data-create-position-url="{% url 'resto:api_position_create' %}"
+></div>
+<div id="platsData" style="display:none;">{{ plats_json|safe }}</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+    var TEMPLATE_ID;
+    var TREE_URL, ADD_PLAT_URL, REMOVE_PLAT_URL, CREATE_POS_URL;
+    var ALL_PLATS = [];
+    var TREE = {};
+    var CURRENT_JOUR = null;
+    var CURRENT_REPAS = null;
+    var CURRENT_FILTER = 'all';
+
+    var JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+    var REPAS_LABELS = {'PetitDejeuner':'Petit Dejeuner','Dejeuner':'Dejeuner','Collation':'Collation','Diner':'Diner'};
+    var REPAS_LIST = ['PetitDejeuner','Dejeuner','Collation','Diner'];
+    var JOUR_ICONS = {'Lundi':'fa-1','Mardi':'fa-2','Mercredi':'fa-3','Jeudi':'fa-4','Vendredi':'fa-5','Samedi':'fa-6','Dimanche':'fa-7'};
+
+    function init() {
+        var dataEl = document.getElementById('sequencerData');
+        TEMPLATE_ID = parseInt(dataEl.dataset.templateId);
+        TREE_URL = dataEl.dataset.treeUrl;
+        ADD_PLAT_URL = dataEl.dataset.addPlatUrl;
+        REMOVE_PLAT_URL = dataEl.dataset.removePlatUrl;
+        CREATE_POS_URL = dataEl.dataset.createPositionUrl;
+
+        try { ALL_PLATS = JSON.parse(document.getElementById('platsData').textContent); } catch(e) { ALL_PLATS = []; }
+
+        renderCatalog();
+        loadTree();
+
+        document.getElementById('catalogSearch').addEventListener('input', renderCatalog);
+        document.getElementById('catalogFilters').addEventListener('click', function(e) {
+            var pill = e.target.closest('.cat-pill');
+            if (!pill) return;
+            document.querySelectorAll('#catalogFilters .cat-pill').forEach(function(p) { p.classList.remove('active'); });
+            pill.classList.add('active');
+            CURRENT_FILTER = pill.dataset.cat;
+            renderCatalog();
+        });
+
+        document.getElementById('addPositionBtn').addEventListener('click', function() {
+            if (!CURRENT_JOUR || !CURRENT_REPAS) return;
+            var name = prompt('Nom de la position (ex: Entree, Plat Principal, Dessert):');
+            if (!name) return;
+            var obligatoire = confirm('Cette position est-elle obligatoire ?');
+            createPosition(name, obligatoire);
+        });
+    }
+
+    function loadTree() {
+        fetch(TREE_URL).then(function(r) { return r.json(); }).then(function(data) {
+            TREE = data.tree;
+            renderDayNav();
+            updateJoursCount();
+            // Auto-select first available meal
+            for (var j = 0; j < JOURS.length; j++) {
+                for (var r = 0; r < REPAS_LIST.length; r++) {
+                    var node = TREE[JOURS[j]][REPAS_LIST[r]];
+                    if (node && node.positions && node.positions.length > 0) {
+                        selectMeal(JOURS[j], REPAS_LIST[r]);
+                        return;
+                    }
+                }
+            }
+        });
+    }
+
+    function updateJoursCount() {
+        var count = 0;
+        JOURS.forEach(function(j) {
+            REPAS_LIST.forEach(function(r) {
+                if (TREE[j] && TREE[j][r] && TREE[j][r].positions && TREE[j][r].positions.length > 0) count++;
+            });
+        });
+        var el = document.getElementById('joursCount');
+        el.textContent = count;
+        el.nextElementSibling.textContent = count + ' repas configures';
+    }
+
+    function renderDayNav() {
+        var html = '';
+        JOURS.forEach(function(jour, idx) {
+            var isOpen = jour === CURRENT_JOUR;
+            var mealCount = 0;
+            REPAS_LIST.forEach(function(r) {
+                if (TREE[jour] && TREE[jour][r] && TREE[jour][r].positions.length > 0) mealCount++;
+            });
+
+            html += '<div class="day-item">';
+            html += '<button class="day-toggle' + (isOpen ? ' active' : '') + '" data-jour="' + jour + '">';
+            html += '<span><i class="fas fa-calendar-day day-icon"></i>' + jour + '</span>';
+            html += '<span class="day-arrow"><i class="fas fa-chevron-right"></i></span>';
+            html += '</button>';
+            html += '<ul class="meal-list' + (isOpen ? ' open' : '') + '" id="meals-' + jour + '">';
+            REPAS_LIST.forEach(function(r) {
+                var posCount = TREE[jour] && TREE[jour][r] ? TREE[jour][r].positions.length : 0;
+                var isActive = jour === CURRENT_JOUR && r === CURRENT_REPAS;
+                html += '<li class="meal-item' + (isActive ? ' active' : '') + '" data-jour="' + jour + '" data-repas="' + r + '">';
+                html += REPAS_LABELS[r];
+                if (posCount) html += '<span class="meal-count">' + posCount + ' pos.</span>';
+                html += '</li>';
+            });
+            html += '</ul></div>';
+        });
+
+        document.getElementById('dayNavBody').innerHTML = html;
+
+        // Bind events
+        document.querySelectorAll('.day-toggle').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var jour = this.dataset.jour;
+                var mealList = document.getElementById('meals-' + jour);
+                var isOpen = mealList.classList.contains('open');
+                // Close all
+                document.querySelectorAll('.meal-list').forEach(function(ml) { ml.classList.remove('open'); });
+                document.querySelectorAll('.day-toggle').forEach(function(dt) { dt.classList.remove('active'); });
+                if (!isOpen) {
+                    mealList.classList.add('open');
+                    this.classList.add('active');
+                }
+            });
+        });
+
+        document.querySelectorAll('.meal-item').forEach(function(item) {
+            item.addEventListener('click', function() {
+                selectMeal(this.dataset.jour, this.dataset.repas);
+            });
+        });
+    }
+
+    function selectMeal(jour, repas) {
+        CURRENT_JOUR = jour;
+        CURRENT_REPAS = repas;
+        renderDayNav();
+        renderPositions();
+        document.getElementById('addPositionBtn').style.display = '';
+    }
+
+    function renderPositions() {
+        var title = '2 · ' + CURRENT_JOUR.toUpperCase() + ' — ' + REPAS_LABELS[CURRENT_REPAS];
+        document.getElementById('positionsTitle').textContent = title;
+
+        var node = TREE[CURRENT_JOUR][CURRENT_REPAS];
+        var positions = node ? node.positions : [];
+        var body = document.getElementById('positionsBody');
+
+        if (positions.length === 0) {
+            body.innerHTML = '<div class="empty-state"><i class="fas fa-layer-group"></i><h5>Aucune position configuree</h5><p>Cliquez sur "+ Position" pour ajouter une position (ex: Entree, Plat Principal, Dessert).</p></div>';
+            return;
+        }
+
+        var html = '';
+        positions.forEach(function(pos, idx) {
+            html += '<div class="position-card" data-position-id="' + pos.id + '">';
+            html += '<div class="position-header">';
+            html += '<div>';
+            html += '<span class="position-label">POSITION ' + (idx + 1) + ' : ' + pos.nom_position.toUpperCase() + '</span> ';
+            html += '<span class="position-badge ' + (pos.est_obligatoire ? 'obligatoire' : 'optionnel') + '">' + (pos.est_obligatoire ? 'Obligatoire' : 'Optionnel') + '</span>';
+            html += '</div>';
+            html += '<button class="btn btn-sm p-1 text-muted delete-position-btn" data-pos-id="' + pos.id + '" title="Supprimer la position"><i class="fas fa-trash-can"></i></button>';
+            html += '</div>';
+            html += '<div class="position-body">';
+
+            pos.options.forEach(function(opt) {
+                html += '<div class="position-plat-item">';
+                html += '<span class="plat-drag"><i class="fas fa-grip-vertical"></i></span>';
+                html += '<span class="plat-name">' + opt.plat_nom + '</span>';
+                html += '<span class="plat-cat">' + opt.plat_categorie + '</span>';
+                opt.regimes.forEach(function(reg) {
+                    var cls = 'regime-default';
+                    if (reg.nom.toLowerCase().indexOf('standard') >= 0) cls = 'regime-standard';
+                    else if (reg.nom.toLowerCase().indexOf('sans sel') >= 0) cls = 'regime-sans-sel';
+                    else if (reg.nom.toLowerCase().indexOf('diab') >= 0) cls = 'regime-diabetique';
+                    else if (reg.nom.toLowerCase().indexOf('mix') >= 0 || reg.nom.toLowerCase().indexOf('liquid') >= 0) cls = 'regime-mixe';
+                    html += ' <span class="regime-pill ' + cls + '">' + reg.nom + '</span>';
+                });
+                html += '<button class="plat-remove" data-option-id="' + opt.id + '" title="Retirer"><i class="fas fa-times"></i></button>';
+                html += '</div>';
+            });
+
+            html += '<div class="position-add-zone" data-position-id="' + pos.id + '"><i class="fas fa-plus me-1"></i> Cliquer pour ajouter un plat depuis le catalogue</div>';
+            html += '</div></div>';
+        });
+
+        body.innerHTML = html;
+
+        // Bind remove events
+        body.querySelectorAll('.plat-remove').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                removePlat(parseInt(this.dataset.optionId));
+            });
+        });
+
+        body.querySelectorAll('.delete-position-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (confirm('Supprimer cette position et tous ses plats ?')) {
+                    deletePosition(parseInt(this.dataset.posId));
+                }
+            });
+        });
+    }
+
+    function renderCatalog() {
+        var search = document.getElementById('catalogSearch').value.toLowerCase();
+        var filtered = ALL_PLATS.filter(function(p) {
+            if (CURRENT_FILTER !== 'all' && p.categorie !== CURRENT_FILTER) return false;
+            if (search && p.nom.toLowerCase().indexOf(search) < 0) return false;
+            return true;
+        });
+
+        var html = '';
+        filtered.forEach(function(p) {
+            html += '<div class="catalog-plat-item" data-plat-id="' + p.id + '">';
+            html += '<div class="catalog-plat-info">';
+            html += '<div class="catalog-plat-name">' + p.nom + '</div>';
+            html += '<div class="catalog-plat-meta">';
+            html += '<span class="resto-badge badge-soft-secondary" style="font-size:0.5625rem;">' + p.categorie + '</span>';
+            p.regimes.forEach(function(reg) {
+                var cls = 'regime-default';
+                if (reg.nom.toLowerCase().indexOf('standard') >= 0) cls = 'regime-standard';
+                else if (reg.nom.toLowerCase().indexOf('sans sel') >= 0) cls = 'regime-sans-sel';
+                else if (reg.nom.toLowerCase().indexOf('diab') >= 0) cls = 'regime-diabetique';
+                else if (reg.nom.toLowerCase().indexOf('mix') >= 0 || reg.nom.toLowerCase().indexOf('liquid') >= 0) cls = 'regime-mixe';
+                html += '<span class="regime-pill ' + cls + '" style="font-size:0.5625rem;">' + reg.nom + '</span>';
+            });
+            html += '</div></div>';
+            html += '<button class="catalog-plat-add" data-plat-id="' + p.id + '" title="Ajouter"><i class="fas fa-plus"></i></button>';
+            html += '</div>';
+        });
+
+        if (filtered.length === 0) {
+            html = '<div class="empty-state" style="padding:2rem 1rem;"><i class="fas fa-search"></i><p class="mb-0 mt-2">Aucun plat trouve.</p></div>';
+        }
+
+        document.getElementById('catalogList').innerHTML = html;
+
+        // Bind add buttons
+        document.querySelectorAll('.catalog-plat-add').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                addPlatToSelectedPosition(parseInt(this.dataset.platId));
+            });
+        });
+    }
+
+    function addPlatToSelectedPosition(platId) {
+        if (!CURRENT_JOUR || !CURRENT_REPAS) {
+            showRestoToast('Selectionnez un repas d\'abord.', 'warning');
+            return;
+        }
+        var node = TREE[CURRENT_JOUR][CURRENT_REPAS];
+        if (!node || !node.positions || node.positions.length === 0) {
+            showRestoToast('Ajoutez d\'abord une position.', 'warning');
+            return;
+        }
+        // Add to last position (or the position that's being targeted)
+        var targetPositionId = null;
+        var activeZone = document.querySelector('.position-add-zone.highlight');
+        if (activeZone) {
+            targetPositionId = parseInt(activeZone.dataset.positionId);
+        }
+        if (!targetPositionId) {
+            targetPositionId = node.positions[node.positions.length - 1].id;
+        }
+
+        fetch(ADD_PLAT_URL, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken()},
+            body: JSON.stringify({template_id: TEMPLATE_ID, jour: CURRENT_JOUR, repas: CURRENT_REPAS, position_id: targetPositionId, plat_id: platId}),
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.error) { showRestoToast(data.error, 'error'); return; }
+            showRestoToast('Plat ajoute !', 'success');
+            loadTree();
+        });
+    }
+
+    function removePlat(optionId) {
+        fetch(REMOVE_PLAT_URL, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken()},
+            body: JSON.stringify({option_id: optionId}),
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.ok) { showRestoToast('Plat retire.', 'info'); loadTree(); }
+        });
+    }
+
+    function createPosition(name, obligatoire) {
+        fetch(CREATE_POS_URL, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken()},
+            body: JSON.stringify({template_id: TEMPLATE_ID, jour: CURRENT_JOUR, repas: CURRENT_REPAS, nom_position: name, est_obligatoire: obligatoire}),
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.ok) { showRestoToast('Position creee !', 'success'); loadTree(); }
+        });
+    }
+
+    function deletePosition(posId) {
+        fetch('/resto/api/position/' + posId + '/delete/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken()},
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.ok) { showRestoToast('Position supprimee.', 'info'); loadTree(); }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+{% endblock %}

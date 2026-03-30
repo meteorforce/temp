@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block menu %}
+  {% include 'resto_menu.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="content resto-shell">
+  {% include 'resto/includes/theme.html' %}
+  {% include 'resto/includes/messages.html' %}
+
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold"><i class="fas fa-tablet-screen-button me-2 text-primary"></i>Commandes Patients</h4>
+      <small class="text-muted">Historique et gestion des commandes (repas planifies et room service)</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-resto-outline btn-sm px-3" href="{% url 'resto:kitchen_page' %}">
+        <i class="fas fa-kitchen-set me-1"></i>Passe Cuisine
+      </a>
+    </div>
+  </div>
+
+  <div class="resto-panel">
+    <div class="panel-head">
+      <h6 class="panel-title m-0"><i class="fas fa-clock-rotate-left me-2 text-muted"></i>Historique et Commandes Actives</h6>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 resto-table">
+        <thead>
+          <tr>
+            <th class="ps-4">N° Commande</th>
+            <th>Sejour</th>
+            <th>Date & Heure</th>
+            <th>Type</th>
+            <th>Service</th>
+            <th>Plats commandes</th>
+            <th>Statut</th>
+            <th>Priorite</th>
+            <th class="text-end pe-4">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in items %}
+          <tr class="{% if it.priorite == 'URGENT' and it.statut != 'Servie' %}bg-soft-danger{% endif %}">
+            <td class="ps-4">
+              <span class="fw-bold font-monospace text-dark">K-{{ it.id|stringformat:"04d" }}</span>
+            </td>
+            <td class="fw-semibold text-primary">#{{ it.id_sejour }}</td>
+            <td class="text-muted fw-semibold" style="font-size:0.8125rem;">{{ it.date_heure_commande|date:'d/m/Y H:i' }}</td>
+            <td>
+              <span class="resto-badge {% if it.type_commande == 'ROOM_SERVICE' %}badge-soft-cyan{% else %}badge-soft-secondary{% endif %}">
+                {% if it.type_commande == 'ROOM_SERVICE' %}<i class="fas fa-bed me-1"></i>{% endif %}
+                {{ it.type_commande|cut:"_" }}
+              </span>
+            </td>
+            <td>
+              <span class="fw-semibold" style="font-size:0.8125rem;">{{ it.service_historique }}</span>
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                {% for lc in it.lignes_commande.all %}
+                <span class="badge rounded-pill bg-light text-dark border" style="font-size:0.6875rem; font-weight:600;">
+                  {{ lc.plat.nom }} <span class="text-muted">x{{ lc.quantite }}</span>
+                  {% if lc.est_supplement %}<i class="fas fa-plus-circle text-danger ms-1" title="Supplement"></i>{% endif %}
+                </span>
+                {% endfor %}
+              </div>
+            </td>
+            <td>
+              <span class="resto-badge {% if it.statut == 'Servie' %}badge-soft-success{% elif it.statut == 'En_Preparation' %}badge-soft-warning{% else %}badge-soft-secondary{% endif %}">
+                {% if it.statut == 'Servie' %}<i class="fas fa-check-double me-1"></i>{% elif it.statut == 'En_Preparation' %}<i class="fas fa-fire-burner me-1"></i>{% else %}<i class="fas fa-clock me-1"></i>{% endif %}
+                {{ it.statut|cut:"_" }}
+              </span>
+            </td>
+            <td>
+              {% if it.priorite == 'URGENT' %}
+                <span class="resto-badge badge-soft-danger"><i class="fas fa-bolt me-1"></i>URGENT</span>
+              {% else %}
+                <span class="resto-badge badge-soft-secondary">Normal</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-4">
+              {% if it.statut == 'Enregistree' %}
+              <form method="post" action="{% url 'resto:commande_status_update' it.id %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="statut" value="En_Preparation">
+                <button type="submit" class="btn btn-sm btn-resto-primary px-3">
+                  <i class="fas fa-play me-1"></i>Lancer
+                </button>
+              </form>
+              {% elif it.statut == 'En_Preparation' %}
+              <form method="post" action="{% url 'resto:commande_status_update' it.id %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="statut" value="Servie">
+                <button type="submit" class="btn btn-sm btn-resto-success px-3">
+                  <i class="fas fa-check me-1"></i>Servie
+                </button>
+              </form>
+              {% else %}
+               <span class="text-success small fw-bold"><i class="fas fa-check-circle me-1"></i>Terminee</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="9">
+              <div class="empty-state">
+                <i class="fas fa-receipt"></i>
+                <h5>Aucune commande</h5>
+                <p class="mb-0">Les commandes des patients apparaitront ici.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

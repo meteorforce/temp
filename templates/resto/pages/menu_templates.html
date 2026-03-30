@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block menu %}
+  {% include 'resto_menu.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="content resto-shell">
+  {% include 'resto/includes/theme.html' %}
+  {% include 'resto/includes/messages.html' %}
+
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold"><i class="fas fa-clipboard-list me-2 text-primary"></i>Templates Menus</h4>
+      <small class="text-muted">Configuration des modeles de repas type par journee — ouvrez le sequenceur pour configurer les plats</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-resto-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="fas fa-plus me-1"></i>Nouveau template
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12">
+      <div class="resto-panel">
+        <div class="panel-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h6 class="panel-title m-0">Liste des templates</h6>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 resto-table">
+            <thead>
+              <tr>
+                <th class="ps-4">Code Template</th>
+                <th>Nom Descriptif</th>
+                <th>Configuration</th>
+                <th class="text-end pe-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for it in items %}
+              <tr>
+                <td class="ps-4 fw-bold text-dark font-monospace">{{ it.code }}</td>
+                <td>{{ it.nom|default:'<span class="text-muted fst-italic">Non defini</span>'|safe }}</td>
+                <td>
+                  <span class="resto-badge badge-soft-primary">{{ it.nb_jours }} jour(s) configure(s)</span>
+                </td>
+                <td class="text-end pe-4">
+                  <a href="{% url 'resto:sequenceur_page' it.id %}" class="btn btn-sm btn-resto-primary px-3 me-1" title="Configurer les Menus">
+                    <i class="fas fa-layer-group me-1"></i>Sequenceur
+                  </a>
+                  <button class="btn btn-sm btn-resto-outline px-2 me-1" data-bs-toggle="modal" data-bs-target="#editModal{{ it.id }}" title="Modifier">
+                    <i class="fas fa-pen-to-square"></i>
+                  </button>
+                  <form id="deleteForm{{ it.id }}" method="post" action="{% url 'resto:menu_template_delete' it.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-resto-outline px-2 text-danger" type="button" onclick="confirmDelete(event, 'deleteForm{{ it.id }}', 'Supprimer le template {{ it.code|escapejs }} ?', 'Cette action est irreversible.')">
+                      <i class="fas fa-trash-can"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              
+              <!-- Edit Modal -->
+              <div class="modal fade resto-modal" id="editModal{{ it.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content">
+                    <form method="post" action="{% url 'resto:menu_template_update' it.id %}">
+                      {% csrf_token %}
+                      <div class="modal-header">
+                        <div>
+                          <h5 class="modal-title fw-bold">Modifier Template {{ it.code }}</h5>
+                          <div class="modal-subtitle">Modifiez le code et le nom descriptif</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body text-start">
+                        <div class="mb-3">
+                            <label class="resto-form-label">Code (Identifiant unique)</label>
+                            <input class="input-field font-monospace text-uppercase" type="text" name="code" value="{{ it.code }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="resto-form-label">Nom descriptif (Optionnel)</label>
+                            <input class="input-field" type="text" name="nom" value="{{ it.nom|default:'' }}">
+                        </div>
+                      </div>
+                      <div class="modal-footer d-flex justify-content-between">
+                        <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-resto-primary px-4">Enregistrer</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+              
+              {% empty %}
+              <tr>
+                <td colspan="4">
+                  <div class="empty-state">
+                    <i class="fas fa-clipboard-list"></i>
+                    <h5>Aucun template de menu</h5>
+                    <p class="mb-0">Creez votre premier template pour definir les repas types.</p>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade resto-modal" id="createModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" action="{% url 'resto:menu_templates_page' %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title fw-bold">Nouveau Template de Menu</h5>
+            <div class="modal-subtitle">Definissez un identifiant unique et un nom pour ce modele de menu</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-start">
+          <div class="mb-3">
+              <label class="resto-form-label">Code (Identifiant unique)</label>
+              {{ form.code }}
+          </div>
+          <div class="mb-3">
+              <label class="resto-form-label">Nom descriptif (Optionnel)</label>
+              {{ form.nom }}
+          </div>
+        </div>
+        <div class="modal-footer d-flex justify-content-between">
+          <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-resto-primary px-4">Creer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+#createModal input[type="text"] {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--resto-border);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    background-color: #fff;
+}
+#createModal input[name="code"] {
+    font-family: monospace;
+    text-transform: uppercase;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block menu %}
+  {% include 'resto_menu.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="content resto-shell">
+  {% include 'resto/includes/theme.html' %}
+  {% include 'resto/includes/messages.html' %}
+
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold"><i class="fas fa-boxes-stacked me-2 text-primary"></i>Alertes & Stocks</h4>
+      <small class="text-muted">Tableau de bord des ruptures d'ingredients et alertes systeme</small>
+    </div>
+  </div>
+
+  <div class="resto-panel">
+    <div class="panel-head border-0">
+      <h6 class="panel-title m-0"><i class="fas fa-triangle-exclamation me-2 text-warning"></i>Journal des Alertes</h6>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 resto-table">
+        <thead>
+          <tr>
+            <th class="ps-4">Date d'apparition</th>
+            <th>Gravite</th>
+            <th>Type</th>
+            <th>Message detaille</th>
+            <th>Cible</th>
+            <th>Etat</th>
+            <th class="text-end pe-4">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in items %}
+          <tr class="{% if not it.est_resolue and it.type_alerte == 'Rupture' %}bg-soft-danger{% elif not it.est_resolue %}bg-soft-warning{% else %}opacity-75{% endif %}">
+            <td class="ps-4 fw-bold font-monospace text-dark" style="font-size: 0.85rem;">
+              <i class="far fa-clock text-muted me-1"></i>{{ it.created_at|date:'d/m/Y H:i' }}
+            </td>
+            <td>
+              {% if it.type_alerte == 'Rupture' or it.type_alerte == 'Plat Incomplet' %}
+                <span class="text-danger fw-bold" title="Bloquant"><i class="fas fa-circle ms-1 me-1" style="font-size: 0.5rem; vertical-align: middle;"></i> Eleve</span>
+              {% else %}
+                <span class="text-warning fw-bold" title="Attention"><i class="fas fa-circle ms-1 me-1" style="font-size: 0.5rem; vertical-align: middle;"></i> Moyen</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="resto-badge {% if it.type_alerte == 'Rupture' %}badge-soft-danger{% elif 'Plat' in it.type_alerte %}badge-soft-primary{% else %}badge-soft-warning{% endif %}">
+                {{ it.type_alerte }}
+              </span>
+            </td>
+            <td class="text-dark fw-semibold" style="max-width:300px; font-size: 0.8125rem;">
+              {{ it.message }}
+            </td>
+            <td>
+              {% if it.ingredient %}
+                <span class="badge border bg-light text-dark px-2"><i class="fas fa-carrot text-muted me-1"></i>{{ it.ingredient.nom }}</span>
+              {% elif it.plat %}
+                <span class="badge border bg-light text-dark px-2"><i class="fas fa-bowl-food text-muted me-1"></i>{{ it.plat.nom }}</span>
+              {% else %}
+                <span class="text-muted fst-italic">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if it.est_resolue %}
+                <span class="resto-badge badge-soft-success"><i class="fas fa-check-circle me-1"></i>Resolue</span>
+              {% else %}
+                <span class="resto-badge badge-soft-danger"><i class="fas fa-triangle-exclamation me-1"></i>En Suspens</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-4">
+              {% if not it.est_resolue %}
+              <form method="post" action="{% url 'resto:alerte_resolve_web' it.id %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-resto-success px-3" type="submit">
+                  <i class="fas fa-check me-1"></i>Resoudre
+                </button>
+              </form>
+              {% else %}
+               <span class="text-success small fw-bold"><i class="fas fa-check-circle me-1"></i>Traitee</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <i class="fas fa-shield-check text-success" style="opacity: 0.5;"></i>
+                <h5>Aucune alerte signalee</h5>
+                <p class="mb-0">Votre referentiel et vos stocks sont au vert.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

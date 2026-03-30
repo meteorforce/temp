@@ -1,0 +1,76 @@
+{% load static %}
+<div class="sidebar-container">
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="navbar-brand d-flex align-items-center">
+        <button class="logo-toggle" id="logoToggle" type="button" style="padding: 0; background: none; border: none; display: flex; align-items: center; cursor: pointer;">
+          <img src="{% static 'img/OryLogofig.png' %}" alt="Logo" class="sidebar-logo" style="height: 40px; object-fit: contain; margin-right: -3px;">
+        </button>
+        <a href="{% url 'welcome' %}" class="brand-link" style="text-decoration: none; display: flex; align-items: center;">
+          <img src="{% static 'img/OryLogoBrand.png' %}" alt="Symbol" class="brand-text-img" style="height: 20px; object-fit: contain;">
+        </a>
+      </div>
+      <button class="toggle-sidebar" id="toggleSidebar">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+    </div>
+    <div class="menu-items">
+      <a href="{% url 'resto:dashboard' %}" class="menu-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="fas fa-chart-pie"></i>
+        <span class="menu-text">Tableau de Bord</span>
+      </a>
+
+      <!-- Master Data -->
+      <div class='sub-menu'>
+        <a href="#" class="menu-item {% if request.resolver_match.url_name in 'plats_page,ingredients_page,regimes_page' %}active{% endif %}">
+          <i class="fas fa-database"></i>
+          <span class="menu-text">Donnees de Base&nbsp;</span>
+          <i class="fas fa-caret-down right"></i>
+        </a>
+        <ul>
+          <li><a href="{% url 'resto:plats_page' %}" class="{% if request.resolver_match.url_name == 'plats_page' %}fw-bold text-primary{% endif %}"><i class="fas fa-bowl-food"></i> Plats & Recettes</a></li>
+          <li><a href="{% url 'resto:ingredients_page' %}" class="{% if request.resolver_match.url_name == 'ingredients_page' %}fw-bold text-primary{% endif %}"><i class="fas fa-carrot"></i> Ingredients</a></li>
+          <li><a href="{% url 'resto:regimes_page' %}" class="{% if request.resolver_match.url_name == 'regimes_page' %}fw-bold text-primary{% endif %}"><i class="fas fa-heart-pulse"></i> Regimes dietetiques</a></li>
+        </ul>
+      </div>
+
+      <!-- Planification -->
+      <div class='sub-menu'>
+        <a href="#" class="menu-item {% if request.resolver_match.url_name in 'menu_templates_page,menus_mensuels_page,sequenceur_page' %}active{% endif %}">
+          <i class="fas fa-sitemap"></i>
+          <span class="menu-text">Planification&nbsp;</span>
+          <i class="fas fa-caret-down right"></i>
+        </a>
+        <ul>
+          <li><a href="{% url 'resto:menu_templates_page' %}" class="{% if request.resolver_match.url_name == 'menu_templates_page' %}fw-bold text-primary{% endif %}"><i class="fas fa-clipboard-list"></i> Templates menus</a></li>
+          <li><a href="{% url 'resto:menus_mensuels_page' %}" class="{% if request.resolver_match.url_name == 'menus_mensuels_page' %}fw-bold text-primary{% endif %}"><i class="fas fa-calendar-days"></i> Menus mensuels</a></li>
+          <li><a href="{% url 'resto:menu_templates_page' %}" class="{% if request.resolver_match.url_name == 'sequenceur_page' %}fw-bold text-primary{% endif %}"><i class="fas fa-layer-group"></i> Sequenceur menus</a></li>
+        </ul>
+      </div>
+
+      <!-- Operations -->
+      <div class="menu-separator mt-3 mb-2 px-3 text-xs fw-bold text-uppercase text-muted" style="font-size: 0.65rem; letter-spacing: 0.05em;">Operations</div>
+
+      <a href="{% url 'resto:commandes_page' %}" class="menu-item {% if request.resolver_match.url_name == 'commandes_page' %}active{% endif %}">
+        <i class="fas fa-tablet-screen-button"></i>
+        <span class="menu-text">Prise de Commande</span>
+      </a>
+      
+      <a href="{% url 'resto:kitchen_page' %}" class="menu-item {% if request.resolver_match.url_name == 'kitchen_page' %}active{% endif %}">
+        <i class="fas fa-kitchen-set"></i>
+        <span class="menu-text">Passe Cuisine</span>
+      </a>
+
+      <a href="{% url 'resto:plans_page' %}" class="menu-item {% if request.resolver_match.url_name == 'plans_page' %}active{% endif %}">
+        <i class="fas fa-clipboard-check"></i>
+        <span class="menu-text">Fiches de Production</span>
+      </a>
+
+      <a href="{% url 'resto:alertes_page' %}" class="menu-item {% if request.resolver_match.url_name == 'alertes_page' %}active{% endif %}">
+        <i class="fas fa-boxes-stacked"></i>
+        <span class="menu-text">Alertes & Stocks</span>
+      </a>
+
+    </div>
+  </nav>
+</div>

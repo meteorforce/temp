@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block menu %}
+  {% include 'resto_menu.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="content resto-shell">
+  {% include 'resto/includes/theme.html' %}
+  {% include 'resto/includes/messages.html' %}
+
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold"><i class="fas fa-heart-pulse me-2 text-primary"></i>Referentiel — Regimes Dietetiques</h4>
+      <small class="text-muted">Gestion des regimes specifiques et contraintes alimentaires des patients</small>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left: Inline Create Form -->
+    <div class="col-lg-4 col-md-5">
+      <div class="inline-create-form">
+        <h6><i class="fas fa-plus-circle me-2 text-primary"></i>Nouveau Regime</h6>
+        <form method="post" action="{% url 'resto:regimes_page' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="resto-form-label">Nom du regime *</label>
+            <input class="input-field" type="text" name="nom" required placeholder="ex. Sans Gluten">
+          </div>
+
+          <div class="form-check form-switch mb-4">
+            <input class="form-check-input" type="checkbox" role="switch" name="est_actif" id="createActif" checked>
+            <label class="form-check-label fw-semibold" for="createActif">Regime actif</label>
+          </div>
+
+          <button type="submit" class="btn btn-resto-primary w-100 py-2">
+            <i class="fas fa-plus me-1"></i>Creer le Regime
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right: Regime Cards Grid -->
+    <div class="col-lg-8 col-md-7">
+      <div class="mb-3">
+        <h6 class="fw-bold text-dark mb-0"><i class="fas fa-grid-2 me-2 text-muted"></i>Regimes Enregistres</h6>
+      </div>
+      <div class="row g-3">
+        {% for it in items %}
+        <div class="col-xl-6">
+          <div class="regime-card position-relative">
+            <div class="regime-actions">
+              <button class="regime-action-btn btn-edit" data-bs-toggle="modal" data-bs-target="#editModal{{ it.id }}" title="Modifier">
+                <i class="fas fa-pen"></i>
+              </button>
+              <form id="deleteForm{{ it.id }}" method="post" action="{% url 'resto:regime_delete' it.id %}" class="d-inline m-0">
+                {% csrf_token %}
+                <button class="regime-action-btn btn-del" type="button" onclick="confirmDelete(event, 'deleteForm{{ it.id }}', 'Supprimer {{ it.nom|escapejs }} ?', 'Ce regime sera retire des plats associes.')" title="Supprimer">
+                  <i class="fas fa-trash-can"></i>
+                </button>
+              </form>
+            </div>
+
+            {% with rn=it.nom|lower %}
+            <div class="regime-name">
+              <span class="regime-pill {% if 'standard' in rn %}regime-standard{% elif 'sans sel' in rn %}regime-sans-sel{% elif 'diab' in rn %}regime-diabetique{% elif 'mix' in rn or 'liquid' in rn %}regime-mixe{% else %}regime-default{% endif %}" style="font-size:0.8125rem; padding: 0.3125rem 0.75rem;">{{ it.nom }}</span>
+              {% if not it.est_actif %}<span class="resto-badge badge-soft-danger ms-2">Inactif</span>{% endif %}
+            </div>
+            {% endwith %}
+
+            <div class="regime-count mt-2">Plats compatibles : <strong>{{ it.nb_plats }}</strong></div>
+
+            <div class="regime-plats-preview">
+              {% for pr in it.top_plats %}
+                <span class="plat-tag">{{ pr.plat.nom }}</span>
+              {% endfor %}
+              {% if it.nb_plats > 6 %}
+                <span class="plat-tag" style="color: var(--resto-blue); font-weight: 600;">+{{ it.nb_plats|add:"-6" }} autres</span>
+              {% endif %}
+              {% if it.nb_plats == 0 %}
+                <span class="plat-tag" style="color: var(--resto-muted); font-style: italic;">Aucun plat associe</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        
+        <!-- Edit Modal -->
+        <div class="modal fade resto-modal" id="editModal{{ it.id }}" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <form method="post" action="{% url 'resto:regime_update' it.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                  <div>
+                    <h5 class="modal-title fw-bold">Modifier le Regime</h5>
+                    <div class="modal-subtitle">{{ it.nom }}</div>
+                  </div>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="mb-3">
+                    <label class="resto-form-label">Nom du regime</label>
+                    <input class="input-field" type="text" name="nom" value="{{ it.nom }}" required>
+                  </div>
+                  <div class="form-check form-switch mt-4">
+                    <input class="form-check-input" type="checkbox" role="switch" name="est_actif" id="actif{{ it.id }}" {% if it.est_actif %}checked{% endif %}>
+                    <label class="form-check-label fw-semibold" for="actif{{ it.id }}">Regime actif</label>
+                  </div>
+                </div>
+                <div class="modal-footer d-flex justify-content-between">
+                  <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+                  <button type="submit" class="btn btn-resto-primary px-4">Enregistrer</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        
+        {% empty %}
+        <div class="col-12">
+          <div class="resto-panel">
+            <div class="empty-state">
+              <i class="fas fa-heart-pulse"></i>
+              <h5>Aucun regime dietetique</h5>
+              <p class="mb-0">Utilisez le formulaire a gauche pour creer votre premier regime (ex: Sans Sel, Diabetique, Halal...)</p>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

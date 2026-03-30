@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block menu %}
+  {% include 'resto_menu.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="content resto-shell">
+  {% include 'resto/includes/theme.html' %}
+  {% include 'resto/includes/messages.html' %}
+
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold"><i class="fas fa-calendar-days me-2 text-primary"></i>Menus Mensuels</h4>
+      <small class="text-muted">Affectation des templates de menus par jour et par mois</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-resto-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="fas fa-plus me-1"></i>Nouveau menu mensuel
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12">
+      <div class="resto-panel">
+        <div class="panel-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h6 class="panel-title m-0">Planification des mois</h6>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 resto-table">
+            <thead>
+              <tr>
+                <th class="ps-4">Code / Mois</th>
+                <th>Planning Hebdomadaire (Lun ➔ Dim)</th>
+                <th class="text-end pe-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for it in items %}
+              <tr>
+                <td class="ps-4">
+                    <div class="fw-bold text-dark font-monospace">{{ it.code }}</div>
+                    <div class="text-muted small"><i class="far fa-calendar-alt me-1"></i>{{ it.mois|date:'F Y'|upper }}</div>
+                </td>
+                <td>
+                  <div class="d-flex gap-1 flex-wrap" style="font-size: 0.75rem;">
+                      <span class="badge border text-dark bg-light" title="Lundi">L: <span class="fw-bold">{{ it.template_lundi|default:'-' }}</span></span>
+                      <span class="badge border text-dark bg-light" title="Mardi">Ma: <span class="fw-bold">{{ it.template_mardi|default:'-' }}</span></span>
+                      <span class="badge border text-dark bg-light" title="Mercredi">Me: <span class="fw-bold">{{ it.template_mercredi|default:'-' }}</span></span>
+                      <span class="badge border text-dark bg-light" title="Jeudi">J: <span class="fw-bold">{{ it.template_jeudi|default:'-' }}</span></span>
+                      <span class="badge border text-dark bg-light" title="Vendredi">V: <span class="fw-bold">{{ it.template_vendredi|default:'-' }}</span></span>
+                      <span class="badge border text-dark bg-light" title="Samedi">S: <span class="fw-bold">{{ it.template_samedi|default:'-' }}</span></span>
+                      <span class="badge border text-dark bg-light border-danger text-danger" title="Dimanche">D: <span class="fw-bold">{{ it.template_dimanche|default:'-' }}</span></span>
+                  </div>
+                </td>
+                <td class="text-end pe-4">
+                  <button class="btn btn-sm btn-resto-outline px-2 me-1" data-bs-toggle="modal" data-bs-target="#editModal{{ it.id }}" title="Modifier">
+                    <i class="fas fa-pen-to-square"></i>
+                  </button>
+                  <form id="deleteForm{{ it.id }}" method="post" action="{% url 'resto:menu_mensuel_delete' it.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-resto-outline px-2 text-danger" type="button" onclick="confirmDelete(event, 'deleteForm{{ it.id }}', 'Supprimer le menu {{ it.code|escapejs }} ?', 'Cette action est irreversible.')">
+                      <i class="fas fa-trash-can"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              
+              <!-- Edit Modal -->
+              <div class="modal fade resto-modal" id="editModal{{ it.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                  <div class="modal-content">
+                    <form method="post" action="{% url 'resto:menu_mensuel_update' it.id %}">
+                      {% csrf_token %}
+                      <div class="modal-header">
+                        <div>
+                          <h5 class="modal-title fw-bold">Modifier le menu {{ it.code }}</h5>
+                          <div class="modal-subtitle">Configurez l'emploi du temps des templates</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body text-start">
+                        <div class="row g-4">
+                          <div class="col-md-5">
+                            <h6 class="fw-bold mb-3 border-bottom pb-2 text-primary">Informations</h6>
+                            <div class="mb-3">
+                                <label class="resto-form-label">Code (Identifiant unique)</label>
+                                <input class="input-field font-monospace text-uppercase" type="text" name="code" value="{{ it.code }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="resto-form-label">Mois cible</label>
+                                <input class="input-field" type="date" name="mois" value="{{ it.mois|date:'Y-m-d' }}" required>
+                            </div>
+                          </div>
+                          
+                          <div class="col-md-7">
+                            <h6 class="fw-bold mb-3 border-bottom pb-2 text-primary">Templates (Semaine)</h6>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="resto-form-label">Lundi</label>
+                                    <select class="input-field" name="template_lundi">
+                                        <option value="">---------</option>
+                                        {% for tmpl in form.fields.template_lundi.queryset %}
+                                        <option value="{{ tmpl.id }}" {% if it.template_lundi_id == tmpl.id %}selected{% endif %}>{{ tmpl }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="resto-form-label">Mardi</label>
+                                    <select class="input-field" name="template_mardi">
+                                        <option value="">---------</option>
+                                        {% for tmpl in form.fields.template_lundi.queryset %}
+                                        <option value="{{ tmpl.id }}" {% if it.template_mardi_id == tmpl.id %}selected{% endif %}>{{ tmpl }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="resto-form-label">Mercredi</label>
+                                    <select class="input-field" name="template_mercredi">
+                                        <option value="">---------</option>
+                                        {% for tmpl in form.fields.template_lundi.queryset %}
+                                        <option value="{{ tmpl.id }}" {% if it.template_mercredi_id == tmpl.id %}selected{% endif %}>{{ tmpl }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="resto-form-label">Jeudi</label>
+                                    <select class="input-field" name="template_jeudi">
+                                        <option value="">---------</option>
+                                        {% for tmpl in form.fields.template_lundi.queryset %}
+                                        <option value="{{ tmpl.id }}" {% if it.template_jeudi_id == tmpl.id %}selected{% endif %}>{{ tmpl }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="resto-form-label">Vendredi</label>
+                                    <select class="input-field" name="template_vendredi">
+                                        <option value="">---------</option>
+                                        {% for tmpl in form.fields.template_lundi.queryset %}
+                                        <option value="{{ tmpl.id }}" {% if it.template_vendredi_id == tmpl.id %}selected{% endif %}>{{ tmpl }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="resto-form-label">Samedi</label>
+                                    <select class="input-field" name="template_samedi">
+                                        <option value="">---------</option>
+                                        {% for tmpl in form.fields.template_lundi.queryset %}
+                                        <option value="{{ tmpl.id }}" {% if it.template_samedi_id == tmpl.id %}selected{% endif %}>{{ tmpl }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="resto-form-label text-danger">Dimanche</label>
+                                    <select class="input-field" name="template_dimanche">
+                                        <option value="">---------</option>
+                                        {% for tmpl in form.fields.template_lundi.queryset %}
+                                        <option value="{{ tmpl.id }}" {% if it.template_dimanche_id == tmpl.id %}selected{% endif %}>{{ tmpl }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="modal-footer d-flex justify-content-between">
+                        <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-resto-primary px-4">Enregistrer</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+              
+              {% empty %}
+              <tr>
+                <td colspan="3">
+                  <div class="empty-state">
+                    <i class="fas fa-calendar-days"></i>
+                    <h5>Aucun menu mensuel</h5>
+                    <p class="mb-0">Creez un planning pour un mois donne.</p>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade resto-modal" id="createModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <form method="post" action="{% url 'resto:menus_mensuels_page' %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title fw-bold">Nouveau Menu Mensuel</h5>
+            <div class="modal-subtitle">Associez un template de menu pour chaque jour de la semaine</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-start">
+          <div class="row g-4">
+            <div class="col-md-5">
+              <h6 class="fw-bold mb-3 border-bottom pb-2 text-primary">Informations</h6>
+              <div class="mb-3">
+                  <label class="resto-form-label">Code (Identifiant unique)</label>
+                  {{ form.code }}
+              </div>
+              <div class="mb-3">
+                  <label class="resto-form-label">Mois cible</label>
+                  {{ form.mois }}
+              </div>
+            </div>
+            
+            <div class="col-md-7">
+              <h6 class="fw-bold mb-3 border-bottom pb-2 text-primary">Templates (Semaine)</h6>
+              <div class="row g-2">
+                  <div class="col-6">
+                      <label class="resto-form-label">Lundi</label>
+                      {{ form.template_lundi }}
+                  </div>
+                  <div class="col-6">
+                      <label class="resto-form-label">Mardi</label>
+                      {{ form.template_mardi }}
+                  </div>
+                  <div class="col-6">
+                      <label class="resto-form-label">Mercredi</label>
+                      {{ form.template_mercredi }}
+                  </div>
+                  <div class="col-6">
+                      <label class="resto-form-label">Jeudi</label>
+                      {{ form.template_jeudi }}
+                  </div>
+                  <div class="col-6">
+                      <label class="resto-form-label">Vendredi</label>
+                      {{ form.template_vendredi }}
+                  </div>
+                  <div class="col-6">
+                      <label class="resto-form-label">Samedi</label>
+                      {{ form.template_samedi }}
+                  </div>
+                  <div class="col-6">
+                      <label class="resto-form-label text-danger">Dimanche</label>
+                      {{ form.template_dimanche }}
+                  </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer d-flex justify-content-between">
+          <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-resto-primary px-4">Creer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+#createModal input[type="text"],
+#createModal input[type="date"],
+#createModal select {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--resto-border);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    background-color: #fff;
+}
+#createModal input[name="code"] {
+    font-family: monospace;
+    text-transform: uppercase;
+}
+</style>
+{% endblock %}
