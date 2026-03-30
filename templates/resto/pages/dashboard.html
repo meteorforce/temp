@@ -12,12 +12,12 @@
 
   <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
-      <h4 class="mb-0 fw-bold"><i class="fas fa-chart-pie me-2 text-primary"></i>Tableau de Bord — Restauration 2.0</h4>
-      <small class="text-muted">Vue d'ensemble de la production et des commandes du jour</small>
+      <h4 class="mb-0"><i class="fas fa-chart-pie me-2 text-primary"></i>Tableau de Bord — Restauration 2.0</h4>
+      <small>Vue d&apos;ensemble de la production et des commandes du jour</small>
     </div>
     <div class="d-flex gap-2">
-      <a href="{% url 'resto:kitchen_page' %}" class="btn btn-resto-outline btn-sm px-3"><i class="fas fa-kitchen-set me-1"></i>Passe Cuisine</a>
-      <a href="{% url 'resto:plats_page' %}" class="btn btn-resto-primary btn-sm px-3"><i class="fas fa-plus me-1"></i>Gerer les Plats</a>
+      <a href="{% url 'resto:kitchen_page' %}" class="btn btn-resto-outline px-4"><i class="fas fa-kitchen-set me-2"></i>Passe Cuisine</a>
+      <a href="{% url 'resto:plats_page' %}" class="btn btn-resto-primary px-4"><i class="fas fa-plus me-2"></i>Gerer les Plats</a>
     </div>
   </div>
 
@@ -26,30 +26,32 @@
     <div class="col-xl-3 col-md-6">
       <div class="resto-kpi border-left-primary">
         <div class="label">Plats au catalogue</div>
-        <div class="value text-primary">{{ active_plats }}</div>
+        <div class="value">{{ active_plats }}</div>
         <div class="trend">{{ total_plats }} total ({{ active_plats }} actifs)</div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
       <div class="resto-kpi border-left-success">
         <div class="label">Ingredients</div>
-        <div class="value" style="color: var(--resto-green);">{{ active_ingredients }}</div>
+        <div class="value">{{ active_ingredients }}</div>
         <div class="trend">{{ total_ingredients }} total enregistres</div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
       <div class="resto-kpi border-left-warning">
-        <div class="label">Commandes aujourd'hui</div>
-        <div class="value" style="color: var(--resto-orange);">{{ total_commandes_today }}</div>
+        <div class="label">Commandes aujourd&apos;hui</div>
+        <div class="value">{{ total_commandes_today }}</div>
         <div class="trend">
-          {{ commandes_en_attente }} en attente · {{ commandes_en_cours }} en cours · {{ commandes_servies }} servies
+          <span style="color: var(--resto-orange);">{{ commandes_en_attente }} en attente</span> ·
+          <span style="color: var(--resto-blue);">{{ commandes_en_cours }} en cours</span> ·
+          <span style="color: var(--resto-green);">{{ commandes_servies }} servies</span>
         </div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
       <div class="resto-kpi border-left-danger">
         <div class="label">Alertes ouvertes</div>
-        <div class="value text-danger">{{ total_alertes_open }}</div>
+        <div class="value">{{ total_alertes_open }}</div>
         <div class="trend">{{ total_regimes }} regimes actifs · {{ total_templates }} templates</div>
       </div>
     </div>
@@ -61,13 +63,13 @@
       <div class="resto-panel">
         <div class="panel-head">
           <h6 class="panel-title m-0"><i class="fas fa-receipt me-2 text-muted"></i>Commandes Recentes</h6>
-          <a href="{% url 'resto:commandes_page' %}" class="btn btn-sm btn-resto-outline px-3" style="font-size:0.75rem;">Voir tout</a>
+          <a href="{% url 'resto:commandes_page' %}" class="btn btn-resto-outline btn-sm px-3">Voir tout</a>
         </div>
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0 resto-table">
             <thead>
               <tr>
-                <th class="ps-4">N°</th>
+                <th class="ps-4">N</th>
                 <th>Sejour</th>
                 <th>Type</th>
                 <th>Statut</th>
@@ -77,15 +79,15 @@
             <tbody>
               {% for cmd in recent_commandes %}
               <tr>
-                <td class="ps-4"><span class="fw-bold font-monospace text-dark">K-{{ cmd.id|stringformat:"04d" }}</span></td>
-                <td class="fw-semibold text-primary">#{{ cmd.id_sejour }}</td>
+                <td class="ps-4"><span class="fw-bold font-mono text-dark">K-{{ cmd.id|stringformat:"04d" }}</span></td>
+                <td class="fw-semibold" style="color: var(--resto-blue);">#{{ cmd.id_sejour }}</td>
                 <td><span class="resto-badge badge-soft-secondary">{{ cmd.type_commande|cut:"_" }}</span></td>
                 <td>
                   <span class="resto-badge {% if cmd.statut == 'Servie' %}badge-soft-success{% elif cmd.statut == 'En_Preparation' %}badge-soft-warning{% else %}badge-soft-secondary{% endif %}">
                     {{ cmd.statut|cut:"_" }}
                   </span>
                 </td>
-                <td class="text-end pe-4 text-muted fw-semibold" style="font-size:0.8125rem;">{{ cmd.date_heure_commande|date:'d/m H:i' }}</td>
+                <td class="text-end pe-4 text-muted fw-semibold">{{ cmd.date_heure_commande|date:'d/m H:i' }}</td>
               </tr>
               {% empty %}
               <tr><td colspan="5"><div class="empty-state"><i class="fas fa-receipt"></i><h5>Aucune commande</h5></div></td></tr>
@@ -96,21 +98,22 @@
       </div>
     </div>
 
-    <!-- Recent Plats -->
+    <!-- Right Column -->
     <div class="col-lg-5">
+      <!-- Recent Plats -->
       <div class="resto-panel">
         <div class="panel-head">
           <h6 class="panel-title m-0"><i class="fas fa-bowl-food me-2 text-muted"></i>Derniers Plats Ajoutes</h6>
-          <a href="{% url 'resto:plats_page' %}" class="btn btn-sm btn-resto-outline px-3" style="font-size:0.75rem;">Voir tout</a>
+          <a href="{% url 'resto:plats_page' %}" class="btn btn-resto-outline btn-sm px-3">Voir tout</a>
         </div>
         <div class="panel-body">
           {% for plat in recent_plats %}
-          <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}" style="border-color: var(--resto-border-light) !important;">
+          <div class="d-flex justify-content-between align-items-center py-3 {% if not forloop.last %}border-bottom{% endif %}" style="border-color: var(--resto-border-light) !important;">
             <div>
-              <div class="fw-semibold" style="font-size:0.8125rem;">{{ plat.nom }}</div>
-              <div style="font-size:0.6875rem;" class="text-muted">
-                <span class="resto-badge badge-soft-purple" style="font-size:0.5625rem;">{{ plat.categorie }}</span>
-                {% if plat.est_vip %}<i class="fas fa-star text-warning ms-1"></i>{% endif %}
+              <div class="fw-semibold" style="font-size: 0.9375rem;">{{ plat.nom }}</div>
+              <div class="mt-1">
+                <span class="resto-badge badge-soft-purple">{{ plat.categorie }}</span>
+                {% if plat.est_vip %}<i class="fas fa-star text-warning ms-2"></i>{% endif %}
               </div>
             </div>
             <div>
@@ -122,7 +125,7 @@
             </div>
           </div>
           {% empty %}
-          <div class="text-center text-muted py-3" style="font-size:0.8125rem;">Aucun plat enregistre</div>
+          <div class="text-center text-muted py-4">Aucun plat enregistre</div>
           {% endfor %}
         </div>
       </div>
@@ -134,10 +137,30 @@
         </div>
         <div class="panel-body">
           <div class="d-grid gap-2">
-            <a href="{% url 'resto:plats_page' %}" class="btn btn-resto-outline btn-sm py-2 text-start"><i class="fas fa-bowl-food me-2 text-primary"></i>Gerer les plats & recettes</a>
-            <a href="{% url 'resto:ingredients_page' %}" class="btn btn-resto-outline btn-sm py-2 text-start"><i class="fas fa-carrot me-2 text-success"></i>Gerer les ingredients</a>
-            <a href="{% url 'resto:menu_templates_page' %}" class="btn btn-resto-outline btn-sm py-2 text-start"><i class="fas fa-layer-group me-2 text-info"></i>Configurer les templates menu</a>
-            <a href="{% url 'resto:alertes_page' %}" class="btn btn-resto-outline btn-sm py-2 text-start"><i class="fas fa-triangle-exclamation me-2 text-danger"></i>Voir les alertes ({{ total_alertes_open }})</a>
+            <a href="{% url 'resto:plats_page' %}" class="btn btn-resto-outline py-3 text-start d-flex align-items-center">
+              <span class="me-3" style="width: 40px; height: 40px; background: var(--resto-blue-soft); border-radius: 0.625rem; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-bowl-food" style="color: var(--resto-blue);"></i>
+              </span>
+              <span>Gerer les plats & recettes</span>
+            </a>
+            <a href="{% url 'resto:ingredients_page' %}" class="btn btn-resto-outline py-3 text-start d-flex align-items-center">
+              <span class="me-3" style="width: 40px; height: 40px; background: var(--resto-green-soft); border-radius: 0.625rem; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-carrot" style="color: var(--resto-green);"></i>
+              </span>
+              <span>Gerer les ingredients</span>
+            </a>
+            <a href="{% url 'resto:menu_templates_page' %}" class="btn btn-resto-outline py-3 text-start d-flex align-items-center">
+              <span class="me-3" style="width: 40px; height: 40px; background: var(--resto-cyan-soft); border-radius: 0.625rem; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-layer-group" style="color: var(--resto-cyan);"></i>
+              </span>
+              <span>Configurer les templates menu</span>
+            </a>
+            <a href="{% url 'resto:alertes_page' %}" class="btn btn-resto-outline py-3 text-start d-flex align-items-center">
+              <span class="me-3" style="width: 40px; height: 40px; background: var(--resto-red-soft); border-radius: 0.625rem; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-triangle-exclamation" style="color: var(--resto-red);"></i>
+              </span>
+              <span>Voir les alertes ({{ total_alertes_open }})</span>
+            </a>
           </div>
         </div>
       </div>

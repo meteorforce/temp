@@ -12,8 +12,8 @@
 
   <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
-      <h4 class="mb-0 fw-bold"><i class="fas fa-heart-pulse me-2 text-primary"></i>Referentiel — Regimes Dietetiques</h4>
-      <small class="text-muted">Gestion des regimes specifiques et contraintes alimentaires des patients</small>
+      <h4 class="mb-0"><i class="fas fa-heart-pulse me-2 text-primary"></i>Referentiel — Regimes Dietetiques</h4>
+      <small>Gestion des regimes specifiques et contraintes alimentaires des patients</small>
     </div>
   </div>
 
@@ -24,18 +24,31 @@
         <h6><i class="fas fa-plus-circle me-2 text-primary"></i>Nouveau Regime</h6>
         <form method="post" action="{% url 'resto:regimes_page' %}">
           {% csrf_token %}
-          <div class="mb-3">
+          
+          <div class="mb-4">
             <label class="resto-form-label">Nom du regime *</label>
-            <input class="input-field" type="text" name="nom" required placeholder="ex. Sans Gluten">
+            <input class="input-field" type="text" name="nom" required placeholder="ex: Sans Gluten">
           </div>
 
-          <div class="form-check form-switch mb-4">
-            <input class="form-check-input" type="checkbox" role="switch" name="est_actif" id="createActif" checked>
-            <label class="form-check-label fw-semibold" for="createActif">Regime actif</label>
+          <div class="mb-4">
+            <label class="resto-form-label">Description</label>
+            <textarea class="input-field" name="description" rows="3" placeholder="Instructions dietetiques..."></textarea>
+          </div>
+
+          <div class="mb-4">
+            <label class="resto-form-label">Couleur Badge</label>
+            <div class="color-picker-group">
+              <input type="hidden" name="couleur" id="couleurInput" value="pink">
+              <div class="color-picker-item color-pink selected" data-color="pink" onclick="selectColor(this, 'pink')"></div>
+              <div class="color-picker-item color-yellow" data-color="yellow" onclick="selectColor(this, 'yellow')"></div>
+              <div class="color-picker-item color-green" data-color="green" onclick="selectColor(this, 'green')"></div>
+              <div class="color-picker-item color-purple" data-color="purple" onclick="selectColor(this, 'purple')"></div>
+              <div class="color-picker-item color-blue" data-color="blue" onclick="selectColor(this, 'blue')"></div>
+            </div>
           </div>
 
           <button type="submit" class="btn btn-resto-primary w-100 py-2">
-            <i class="fas fa-plus me-1"></i>Creer le Regime
+            <i class="fas fa-plus me-2"></i>Creer le Regime
           </button>
         </form>
       </div>
@@ -43,8 +56,8 @@
 
     <!-- Right: Regime Cards Grid -->
     <div class="col-lg-8 col-md-7">
-      <div class="mb-3">
-        <h6 class="fw-bold text-dark mb-0"><i class="fas fa-grid-2 me-2 text-muted"></i>Regimes Enregistres</h6>
+      <div class="mb-4">
+        <h6 class="fw-bold text-dark mb-0" style="font-size: 1.0625rem;"><i class="fas fa-th-large me-2 text-muted"></i>Regimes Enregistres</h6>
       </div>
       <div class="row g-3">
         {% for it in items %}
@@ -64,22 +77,22 @@
 
             {% with rn=it.nom|lower %}
             <div class="regime-name">
-              <span class="regime-pill {% if 'standard' in rn %}regime-standard{% elif 'sans sel' in rn %}regime-sans-sel{% elif 'diab' in rn %}regime-diabetique{% elif 'mix' in rn or 'liquid' in rn %}regime-mixe{% else %}regime-default{% endif %}" style="font-size:0.8125rem; padding: 0.3125rem 0.75rem;">{{ it.nom }}</span>
+              <span class="regime-pill {% if 'standard' in rn %}regime-standard{% elif 'sans sel' in rn %}regime-sans-sel{% elif 'diab' in rn %}regime-diabetique{% elif 'mix' in rn or 'liquid' in rn %}regime-mixe{% else %}regime-default{% endif %}">{{ it.nom }}</span>
               {% if not it.est_actif %}<span class="resto-badge badge-soft-danger ms-2">Inactif</span>{% endif %}
             </div>
             {% endwith %}
 
-            <div class="regime-count mt-2">Plats compatibles : <strong>{{ it.nb_plats }}</strong></div>
+            <div class="regime-count">Plats compatibles : <strong>{{ it.nb_plats }}</strong></div>
 
             <div class="regime-plats-preview">
               {% for pr in it.top_plats %}
                 <span class="plat-tag">{{ pr.plat.nom }}</span>
               {% endfor %}
               {% if it.nb_plats > 6 %}
-                <span class="plat-tag" style="color: var(--resto-blue); font-weight: 600;">+{{ it.nb_plats|add:"-6" }} autres</span>
+                <span class="plat-tag" style="color: var(--resto-blue); font-weight: 600; background: var(--resto-blue-soft); border-color: var(--resto-blue-border);">+{{ it.nb_plats|add:"-6" }} autres</span>
               {% endif %}
               {% if it.nb_plats == 0 %}
-                <span class="plat-tag" style="color: var(--resto-muted); font-style: italic;">Aucun plat associe</span>
+                <span class="plat-tag" style="font-style: italic;">Aucun plat associe</span>
               {% endif %}
             </div>
           </div>
@@ -93,24 +106,24 @@
                 {% csrf_token %}
                 <div class="modal-header">
                   <div>
-                    <h5 class="modal-title fw-bold">Modifier le Regime</h5>
+                    <h5 class="modal-title">Modifier le Regime</h5>
                     <div class="modal-subtitle">{{ it.nom }}</div>
                   </div>
                   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                  <div class="mb-3">
+                  <div class="mb-4">
                     <label class="resto-form-label">Nom du regime</label>
                     <input class="input-field" type="text" name="nom" value="{{ it.nom }}" required>
                   </div>
-                  <div class="form-check form-switch mt-4">
-                    <input class="form-check-input" type="checkbox" role="switch" name="est_actif" id="actif{{ it.id }}" {% if it.est_actif %}checked{% endif %}>
-                    <label class="form-check-label fw-semibold" for="actif{{ it.id }}">Regime actif</label>
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" name="est_actif" id="actif{{ it.id }}" {% if it.est_actif %}checked{% endif %} style="width: 3rem; height: 1.5rem;">
+                    <label class="form-check-label fw-semibold ms-2" for="actif{{ it.id }}">Regime actif</label>
                   </div>
                 </div>
                 <div class="modal-footer d-flex justify-content-between">
                   <button type="button" class="btn btn-resto-outline px-4" data-bs-dismiss="modal">Annuler</button>
-                  <button type="submit" class="btn btn-resto-primary px-4">Enregistrer</button>
+                  <button type="submit" class="btn btn-resto-primary px-4"><i class="fas fa-check me-2"></i>Enregistrer</button>
                 </div>
               </form>
             </div>
@@ -123,7 +136,7 @@
             <div class="empty-state">
               <i class="fas fa-heart-pulse"></i>
               <h5>Aucun regime dietetique</h5>
-              <p class="mb-0">Utilisez le formulaire a gauche pour creer votre premier regime (ex: Sans Sel, Diabetique, Halal...)</p>
+              <p>Utilisez le formulaire a gauche pour creer votre premier regime (ex: Sans Sel, Diabetique, Halal...)</p>
             </div>
           </div>
         </div>
@@ -132,4 +145,14 @@
     </div>
   </div>
 </div>
+
+<script>
+function selectColor(el, color) {
+    document.querySelectorAll('.color-picker-item').forEach(function(item) {
+        item.classList.remove('selected');
+    });
+    el.classList.add('selected');
+    document.getElementById('couleurInput').value = color;
+}
+</script>
 {% endblock %}

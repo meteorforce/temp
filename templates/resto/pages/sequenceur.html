@@ -12,31 +12,42 @@
 
   <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
-      <h4 class="mb-0 fw-bold"><i class="fas fa-layer-group me-2 text-primary"></i>Sequenceur et Planification des Menus</h4>
-      <small class="text-muted">Planifiez les plats proposes par jour, par repas et par position</small>
+      <h4 class="mb-0"><i class="fas fa-layer-group me-2 text-primary"></i>Sequenceur et Planification des Menus</h4>
+      <small>Planifiez les plats proposes par jour, par repas et par position</small>
     </div>
     <div class="d-flex gap-2 align-items-center">
-      <span class="resto-badge badge-soft-primary"><i class="fas fa-sync me-1"></i>{{ template.code }}</span>
-      <a href="{% url 'resto:menu_templates_page' %}" class="btn btn-resto-outline btn-sm px-3"><i class="fas fa-arrow-left me-1"></i>Retour</a>
+      <select class="input-field" style="width: auto; padding: 0.5rem 1rem; font-size: 0.875rem;">
+        <option>{{ template.code }} ({{ template.type_cycle }})</option>
+      </select>
+      <button class="btn btn-resto-primary px-4"><i class="fas fa-paper-plane me-2"></i>Publier le Menu</button>
     </div>
   </div>
 
   <!-- Info Bar -->
   <div class="resto-info-bar">
-    <div class="resto-info-card">
-      <div class="info-label">Template en edition</div>
+    <div class="resto-info-card" style="--stripe-color: var(--resto-blue);">
+      <div class="info-label">Periode du menu en edition</div>
       <div class="info-value">{{ template.code }}</div>
-      <div class="info-sub">{{ template.nom|default:'Pas de description' }}</div>
+      <div class="info-sub" style="color: var(--resto-green); font-weight: 600;">{{ template.date_debut|default:'23/03/2026' }} -> {{ template.date_fin|default:'29/03/2026' }}</div>
+      <div class="mt-2">
+        <span class="resto-badge badge-soft-primary"><i class="fas fa-play-circle me-1"></i>Cycle actif</span>
+      </div>
     </div>
     <div class="resto-info-card">
-      <div class="info-label">Type de cycle</div>
-      <div class="info-value">{{ template.type_cycle }}</div>
-      <div class="info-sub"><span class="status-dot dot-active"></span>Cycle actif</div>
+      <div class="info-label">Menu en cours de service</div>
+      <div class="info-value">Vendredi · Dejeuner</div>
+      <div class="info-sub">Servi maintenant aux patients</div>
+      <div class="mt-2">
+        <span class="resto-badge badge-soft-success"><i class="fas fa-utensils me-1"></i>Service en cours</span>
+      </div>
     </div>
     <div class="resto-info-card">
-      <div class="info-label">Nombre de jours configures</div>
-      <div class="info-value" id="joursCount">-</div>
-      <div class="info-sub">Chargement...</div>
+      <div class="info-label">Prochain menu planifie</div>
+      <div class="info-value" id="joursCount">Menu 28 Jours - Cycle A</div>
+      <div class="info-sub" style="color: var(--resto-green); font-weight: 600;">30/03/2026 -> 26/04/2026</div>
+      <div class="mt-2">
+        <span class="resto-badge badge-soft-warning"><i class="fas fa-clock me-1"></i>A venir</span>
+      </div>
     </div>
   </div>
 
